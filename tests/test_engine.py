@@ -2,7 +2,7 @@ import math
 import pandas as pd
 import pytest
 from carbonwise.engine import (MEASURES, calculate, demo_ledger, detect_anomalies, evaluate_measures,
-                               make_row, optimise_portfolio, summarise, validate_import, normalise_period)
+                               make_row, optimise_portfolio, summarise, validate_import, normalise_period, quick_wins)
 from carbonwise.factors import FACTORS
 
 
@@ -73,3 +73,13 @@ def test_import_blank_unit_cells_from_csv(tmp_path):
     p.write_text("period,factor_key,quantity,unit\n2026-01,lpg,5,\n")
     clean, problems = validate_import(pd.read_csv(p))
     assert len(clean) == 1 and not problems
+
+
+def test_quick_wins_are_cheap_fast_and_sorted_by_money():
+    s = summarise(calculate(demo_ledger()))
+    w = quick_wins(evaluate_measures(MEASURES, s.annual_qty, {}, 0.10), s.annual_qty)
+    assert 1 <= len(w) <= 2
+    assert (w.Payback_years <= 2).all() and w.Capex_INR.sum() <= 100_000
+    assert list(w.Annual_savings_INR) == sorted(w.Annual_savings_INR, reverse=True)
+    none = quick_wins(evaluate_measures(MEASURES, {}, {}, 0.10), {})
+    assert none.empty

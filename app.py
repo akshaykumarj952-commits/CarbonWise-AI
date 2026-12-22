@@ -17,7 +17,7 @@ import streamlit as st
 
 from carbonwise.engine import (LEDGER_COLUMNS, MEASURES, SCOPES, calculate, demo_ledger, detect_anomalies,
                                empty_ledger, evaluate_measures, generate_insights, intensity_metrics, make_row,
-                               narrative, optimise_portfolio, summarise, validate_import)
+                               narrative, optimise_portfolio, quick_wins, summarise, validate_import)
 from carbonwise.factors import CUSTOM_KEY, DATA_QUALITY, DEFAULT_DQ, FACTORS, factor_label
 from carbonwise.report import build_pdf
 
@@ -50,6 +50,9 @@ html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
 .rule {{ color:{MUTED}; font-size:11px; font-family:monospace; }}
 .pill {{ display:inline-block; border-radius:20px; padding:2px 9px; font-size:10px; font-weight:800; margin-right:6px; }}
 .small-muted {{ color:{MUTED}; font-size:11px; }}
+.win {{ background:linear-gradient(115deg,#132F3A,{CARD}); border:1px solid {TEAL}66; border-radius:16px; padding:16px 19px; margin-bottom:14px; min-height:112px; }}
+.win-money {{ font-family:Manrope; font-size:23px; font-weight:800; color:{TEAL}; }}
+.win-action {{ color:{INK}; font-size:14px; margin:2px 0 6px; }}
 div.stButton > button, .stDownloadButton button {{ border-radius:10px; font-weight:700; }}
 </style>""", unsafe_allow_html=True)
 
@@ -196,6 +199,17 @@ if page == PAGES[0]:
     if calc.empty:
         empty_state()
         st.stop()
+    wins = quick_wins(ranked, S.annual_qty)
+    if not wins.empty:
+        for col, r in zip(st.columns(len(wins)), wins.itertuples()):
+            payback = (f"{max(1, round(r.Payback_years * 12))} months" if r.Payback_years < 1
+                       else f"{r.Payback_years:.1f} years")
+            col.markdown(f'<div class="win"><div class="eyebrow">Quick win</div>'
+                         f'<div class="win-money">You could save {inr(r.Annual_savings_INR)}/year</div>'
+                         f'<div class="win-action">by doing: <b>{esc(r.Measure)}</b></div>'
+                         f'<div class="metric-note">Invest {inr(r.Capex_INR)} · pays back in {payback} · '
+                         f'also cuts {r.Annual_CO2e_t:,.1f} tCO₂e/yr</div></div>', unsafe_allow_html=True)
+        st.caption("Screening estimates from your annualised use and the prices under 💰 Investment optimizer. Get vendor quotes before spending.")
     c = st.columns(4)
     with c[0]:
         metric("FOOTPRINT (RECORDED PERIOD)", f"{S.total_t:,.1f} tCO₂e", f"Likely range {S.low_t:,.1f}–{S.high_t:,.1f} t · {S.months} months")

@@ -395,6 +395,22 @@ def optimise_portfolio(evaluated: pd.DataFrame, annual_qty: dict, budget_inr: fl
     return best
 
 
+QUICK_WIN_BUDGET_INR = 100_000.0
+QUICK_WIN_MAX_PAYBACK_YEARS = 2.0
+
+
+def quick_wins(evaluated: pd.DataFrame, annual_qty: dict, n: int = 2) -> pd.DataFrame:
+    """Low-capex, fast-payback measures, biggest ₹ saving first.
+
+    Candidates come from the portfolio optimiser (best NPV within a small budget and short payback).
+    """
+    if evaluated.empty:
+        return evaluated
+    port = optimise_portfolio(evaluated, annual_qty, QUICK_WIN_BUDGET_INR, "npv", QUICK_WIN_MAX_PAYBACK_YEARS)
+    wins = evaluated[evaluated.Measure.isin(port["selected"]) & (evaluated.Annual_savings_INR > 0)]
+    return wins.sort_values("Annual_savings_INR", ascending=False).head(n)
+
+
 # ---------------------------------------------------------------------------
 # Demo data – a 6-month record of a realistic small auto-components unit
 # ---------------------------------------------------------------------------
