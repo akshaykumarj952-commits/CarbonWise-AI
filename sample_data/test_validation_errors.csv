@@ -1,0 +1,7 @@
+period,factor_key,quantity,unit,data_quality,activity,scope,factor,factor_source
+2026-13,lpg,10,,Metered / invoice,,,,
+2026-11,grid_electricity,500,litre,Metered / invoice,,,,
+2026-11,diesel_dg,-40,,Estimated,,,,
+2026-11,,100,kg,,Sugar,Scope 9,0.6,
+Nov 2026,lpg,50,kg,Metered / invoice,,,,
+2026/11,,200,kg,,Salt,3,0.2,Estimate

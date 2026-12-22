@@ -1,0 +1,153 @@
+﻿period,factor_key,activity,scope,quantity,unit,factor,factor_source,data_quality,evidence
+2026-01,grid_electricity,Grid electricity,Scope 2,21739.2,kWh,,,Metered / invoice,MSEDCL bill 2026-01
+2026-01,diesel_dg,Diesel – DG set / boiler,Scope 1,301.3,litre,,,Metered / invoice,Diesel purchase invoice
+2026-01,diesel_vehicle,Diesel – company vehicles,Scope 1,647.7,litre,,,Calculated from records,Delivery van fuel log
+2026-01,petrol_vehicle,Petrol – company vehicles,Scope 1,115.9,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-01,lpg,LPG (commercial cylinders),Scope 1,822.4,kg,,,Metered / invoice,LPG cylinder challans
+2026-01,png,Piped natural gas (PNG),Scope 1,2077.4,scm,,,Metered / invoice,MNGL gas bill
+2026-01,corrugated_box,Corrugated boxes / paperboard,Scope 3,2218.7,kg,,,Metered / invoice,Purchase orders
+2026-01,plastic_film,Plastic packaging film (LDPE),Scope 3,480.3,kg,,,Estimated,Store-keeper estimate
+2026-01,road_freight,Inbound road freight (truck),Scope 3,36594.0,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-01,car_travel,Business travel – car / taxi,Scope 3,895.2,km,,,Proxy / spend-based,Taxi reimbursements
+2026-01,,Wheat flour (purchased),Scope 3,40554.7,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-01,,Edible oil (purchased),Scope 3,3095.2,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-02,grid_electricity,Grid electricity,Scope 2,22403.9,kWh,,,Metered / invoice,MSEDCL bill 2026-02
+2026-02,diesel_dg,Diesel – DG set / boiler,Scope 1,318.1,litre,,,Metered / invoice,Diesel purchase invoice
+2026-02,diesel_vehicle,Diesel – company vehicles,Scope 1,620.7,litre,,,Calculated from records,Delivery van fuel log
+2026-02,petrol_vehicle,Petrol – company vehicles,Scope 1,117.3,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-02,lpg,LPG (commercial cylinders),Scope 1,828.4,kg,,,Metered / invoice,LPG cylinder challans
+2026-02,png,Piped natural gas (PNG),Scope 1,2175.2,scm,,,Metered / invoice,MNGL gas bill
+2026-02,corrugated_box,Corrugated boxes / paperboard,Scope 3,2314.2,kg,,,Metered / invoice,Purchase orders
+2026-02,plastic_film,Plastic packaging film (LDPE),Scope 3,476.0,kg,,,Estimated,Store-keeper estimate
+2026-02,road_freight,Inbound road freight (truck),Scope 3,39447.8,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-02,car_travel,Business travel – car / taxi,Scope 3,867.4,km,,,Proxy / spend-based,Taxi reimbursements
+2026-02,,Wheat flour (purchased),Scope 3,43204.5,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-02,,Edible oil (purchased),Scope 3,3146.1,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-03,grid_electricity,Grid electricity,Scope 2,23802.7,kWh,,,Metered / invoice,MSEDCL bill 2026-03
+2026-03,diesel_dg,Diesel – DG set / boiler,Scope 1,300.5,litre,,,Metered / invoice,Diesel purchase invoice
+2026-03,diesel_vehicle,Diesel – company vehicles,Scope 1,630.2,litre,,,Calculated from records,Delivery van fuel log
+2026-03,petrol_vehicle,Petrol – company vehicles,Scope 1,123.0,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-03,lpg,LPG (commercial cylinders),Scope 1,799.1,kg,,,Metered / invoice,LPG cylinder challans
+2026-03,png,Piped natural gas (PNG),Scope 1,2113.7,scm,,,Metered / invoice,MNGL gas bill
+2026-03,corrugated_box,Corrugated boxes / paperboard,Scope 3,2325.6,kg,,,Metered / invoice,Purchase orders
+2026-03,plastic_film,Plastic packaging film (LDPE),Scope 3,475.1,kg,,,Estimated,Store-keeper estimate
+2026-03,road_freight,Inbound road freight (truck),Scope 3,38145.1,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-03,car_travel,Business travel – car / taxi,Scope 3,868.5,km,,,Proxy / spend-based,Taxi reimbursements
+2026-03,,Wheat flour (purchased),Scope 3,40520.3,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-03,,Edible oil (purchased),Scope 3,3124.7,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-04,grid_electricity,Grid electricity,Scope 2,27836.0,kWh,,,Metered / invoice,MSEDCL bill 2026-04
+2026-04,diesel_dg,Diesel – DG set / boiler,Scope 1,308.2,litre,,,Metered / invoice,Diesel purchase invoice
+2026-04,diesel_vehicle,Diesel – company vehicles,Scope 1,630.5,litre,,,Calculated from records,Delivery van fuel log
+2026-04,petrol_vehicle,Petrol – company vehicles,Scope 1,120.8,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-04,lpg,LPG (commercial cylinders),Scope 1,816.9,kg,,,Metered / invoice,LPG cylinder challans
+2026-04,png,Piped natural gas (PNG),Scope 1,2066.4,scm,,,Metered / invoice,MNGL gas bill
+2026-04,corrugated_box,Corrugated boxes / paperboard,Scope 3,2354.2,kg,,,Metered / invoice,Purchase orders
+2026-04,plastic_film,Plastic packaging film (LDPE),Scope 3,487.6,kg,,,Estimated,Store-keeper estimate
+2026-04,road_freight,Inbound road freight (truck),Scope 3,37222.1,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-04,car_travel,Business travel – car / taxi,Scope 3,905.4,km,,,Proxy / spend-based,Taxi reimbursements
+2026-04,,Wheat flour (purchased),Scope 3,42084.7,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-04,,Edible oil (purchased),Scope 3,3296.0,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-05,grid_electricity,Grid electricity,Scope 2,29440.7,kWh,,,Metered / invoice,MSEDCL bill 2026-05
+2026-05,diesel_dg,Diesel – DG set / boiler,Scope 1,1572.9,litre,,,Metered / invoice,Diesel purchase invoice
+2026-05,diesel_vehicle,Diesel – company vehicles,Scope 1,664.6,litre,,,Calculated from records,Delivery van fuel log
+2026-05,petrol_vehicle,Petrol – company vehicles,Scope 1,116.3,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-05,lpg,LPG (commercial cylinders),Scope 1,814.6,kg,,,Metered / invoice,LPG cylinder challans
+2026-05,png,Piped natural gas (PNG),Scope 1,2143.2,scm,,,Metered / invoice,MNGL gas bill
+2026-05,corrugated_box,Corrugated boxes / paperboard,Scope 3,2236.0,kg,,,Metered / invoice,Purchase orders
+2026-05,plastic_film,Plastic packaging film (LDPE),Scope 3,479.6,kg,,,Estimated,Store-keeper estimate
+2026-05,road_freight,Inbound road freight (truck),Scope 3,36599.2,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-05,car_travel,Business travel – car / taxi,Scope 3,912.1,km,,,Proxy / spend-based,Taxi reimbursements
+2026-05,,Wheat flour (purchased),Scope 3,42889.0,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-05,,Edible oil (purchased),Scope 3,3218.7,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-06,grid_electricity,Grid electricity,Scope 2,27759.5,kWh,,,Metered / invoice,MSEDCL bill 2026-06
+2026-06,diesel_dg,Diesel – DG set / boiler,Scope 1,305.4,litre,,,Metered / invoice,Diesel purchase invoice
+2026-06,diesel_vehicle,Diesel – company vehicles,Scope 1,650.0,litre,,,Calculated from records,Delivery van fuel log
+2026-06,petrol_vehicle,Petrol – company vehicles,Scope 1,120.9,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-06,lpg,LPG (commercial cylinders),Scope 1,825.2,kg,,,Metered / invoice,LPG cylinder challans
+2026-06,png,Piped natural gas (PNG),Scope 1,2092.6,scm,,,Metered / invoice,MNGL gas bill
+2026-06,corrugated_box,Corrugated boxes / paperboard,Scope 3,2362.6,kg,,,Metered / invoice,Purchase orders
+2026-06,plastic_film,Plastic packaging film (LDPE),Scope 3,497.1,kg,,,Estimated,Store-keeper estimate
+2026-06,road_freight,Inbound road freight (truck),Scope 3,37921.3,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-06,car_travel,Business travel – car / taxi,Scope 3,911.8,km,,,Proxy / spend-based,Taxi reimbursements
+2026-06,,Wheat flour (purchased),Scope 3,40523.8,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-06,,Edible oil (purchased),Scope 3,3251.6,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-07,grid_electricity,Grid electricity,Scope 2,19195.0,kWh,,,Metered / invoice,MSEDCL bill 2026-07
+2026-07,solar_captive,Rooftop solar (own use),Scope 2,4998.1,kWh,,,Metered / invoice,Inverter export log
+2026-07,diesel_dg,Diesel – DG set / boiler,Scope 1,318.0,litre,,,Metered / invoice,Diesel purchase invoice
+2026-07,diesel_vehicle,Diesel – company vehicles,Scope 1,629.0,litre,,,Calculated from records,Delivery van fuel log
+2026-07,petrol_vehicle,Petrol – company vehicles,Scope 1,118.9,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-07,lpg,LPG (commercial cylinders),Scope 1,831.1,kg,,,Metered / invoice,LPG cylinder challans
+2026-07,png,Piped natural gas (PNG),Scope 1,2019.8,scm,,,Metered / invoice,MNGL gas bill
+2026-07,corrugated_box,Corrugated boxes / paperboard,Scope 3,2293.0,kg,,,Metered / invoice,Purchase orders
+2026-07,plastic_film,Plastic packaging film (LDPE),Scope 3,467.3,kg,,,Estimated,Store-keeper estimate
+2026-07,road_freight,Inbound road freight (truck),Scope 3,36836.0,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-07,car_travel,Business travel – car / taxi,Scope 3,868.2,km,,,Proxy / spend-based,Taxi reimbursements
+2026-07,,Wheat flour (purchased),Scope 3,42901.3,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-07,,Edible oil (purchased),Scope 3,3105.1,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-08,grid_electricity,Grid electricity,Scope 2,17847.9,kWh,,,Metered / invoice,MSEDCL bill 2026-08
+2026-08,solar_captive,Rooftop solar (own use),Scope 2,4738.4,kWh,,,Metered / invoice,Inverter export log
+2026-08,diesel_dg,Diesel – DG set / boiler,Scope 1,319.2,litre,,,Metered / invoice,Diesel purchase invoice
+2026-08,diesel_vehicle,Diesel – company vehicles,Scope 1,618.5,litre,,,Calculated from records,Delivery van fuel log
+2026-08,petrol_vehicle,Petrol – company vehicles,Scope 1,119.5,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-08,lpg,LPG (commercial cylinders),Scope 1,823.2,kg,,,Metered / invoice,LPG cylinder challans
+2026-08,png,Piped natural gas (PNG),Scope 1,2164.4,scm,,,Metered / invoice,MNGL gas bill
+2026-08,corrugated_box,Corrugated boxes / paperboard,Scope 3,2358.7,kg,,,Metered / invoice,Purchase orders
+2026-08,plastic_film,Plastic packaging film (LDPE),Scope 3,494.0,kg,,,Estimated,Store-keeper estimate
+2026-08,road_freight,Inbound road freight (truck),Scope 3,37326.4,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-08,car_travel,Business travel – car / taxi,Scope 3,893.9,km,,,Proxy / spend-based,Taxi reimbursements
+2026-08,,Wheat flour (purchased),Scope 3,41525.5,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-08,,Edible oil (purchased),Scope 3,3298.4,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-09,grid_electricity,Grid electricity,Scope 2,18056.9,kWh,,,Metered / invoice,MSEDCL bill 2026-09
+2026-09,solar_captive,Rooftop solar (own use),Scope 2,5282.6,kWh,,,Metered / invoice,Inverter export log
+2026-09,diesel_dg,Diesel – DG set / boiler,Scope 1,302.0,litre,,,Metered / invoice,Diesel purchase invoice
+2026-09,diesel_vehicle,Diesel – company vehicles,Scope 1,626.3,litre,,,Calculated from records,Delivery van fuel log
+2026-09,petrol_vehicle,Petrol – company vehicles,Scope 1,117.4,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-09,lpg,LPG (commercial cylinders),Scope 1,819.0,kg,,,Metered / invoice,LPG cylinder challans
+2026-09,png,Piped natural gas (PNG),Scope 1,2115.0,scm,,,Metered / invoice,MNGL gas bill
+2026-09,corrugated_box,Corrugated boxes / paperboard,Scope 3,2256.3,kg,,,Metered / invoice,Purchase orders
+2026-09,plastic_film,Plastic packaging film (LDPE),Scope 3,461.0,kg,,,Estimated,Store-keeper estimate
+2026-09,road_freight,Inbound road freight (truck),Scope 3,37753.6,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-09,car_travel,Business travel – car / taxi,Scope 3,890.6,km,,,Proxy / spend-based,Taxi reimbursements
+2026-09,,Wheat flour (purchased),Scope 3,42222.9,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-09,,Edible oil (purchased),Scope 3,3316.0,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-10,grid_electricity,Grid electricity,Scope 2,20213.7,kWh,,,Metered / invoice,MSEDCL bill 2026-10
+2026-10,solar_captive,Rooftop solar (own use),Scope 2,5543.2,kWh,,,Metered / invoice,Inverter export log
+2026-10,diesel_dg,Diesel – DG set / boiler,Scope 1,312.9,litre,,,Metered / invoice,Diesel purchase invoice
+2026-10,diesel_vehicle,Diesel – company vehicles,Scope 1,649.0,litre,,,Calculated from records,Delivery van fuel log
+2026-10,petrol_vehicle,Petrol – company vehicles,Scope 1,115.7,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-10,lpg,LPG (commercial cylinders),Scope 1,846.2,kg,,,Metered / invoice,LPG cylinder challans
+2026-10,png,Piped natural gas (PNG),Scope 1,2147.0,scm,,,Metered / invoice,MNGL gas bill
+2026-10,corrugated_box,Corrugated boxes / paperboard,Scope 3,2368.9,kg,,,Metered / invoice,Purchase orders
+2026-10,plastic_film,Plastic packaging film (LDPE),Scope 3,491.4,kg,,,Estimated,Store-keeper estimate
+2026-10,road_freight,Inbound road freight (truck),Scope 3,37672.8,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-10,car_travel,Business travel – car / taxi,Scope 3,892.7,km,,,Proxy / spend-based,Taxi reimbursements
+2026-10,,Wheat flour (purchased),Scope 3,40667.9,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-10,,Edible oil (purchased),Scope 3,3234.4,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-11,grid_electricity,Grid electricity,Scope 2,18634.1,kWh,,,Metered / invoice,MSEDCL bill 2026-11
+2026-11,solar_captive,Rooftop solar (own use),Scope 2,5017.9,kWh,,,Metered / invoice,Inverter export log
+2026-11,diesel_dg,Diesel – DG set / boiler,Scope 1,302.8,litre,,,Metered / invoice,Diesel purchase invoice
+2026-11,diesel_vehicle,Diesel – company vehicles,Scope 1,622.7,litre,,,Calculated from records,Delivery van fuel log
+2026-11,petrol_vehicle,Petrol – company vehicles,Scope 1,118.5,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-11,lpg,LPG (commercial cylinders),Scope 1,790.6,kg,,,Metered / invoice,LPG cylinder challans
+2026-11,png,Piped natural gas (PNG),Scope 1,2016.0,scm,,,Metered / invoice,MNGL gas bill
+2026-11,corrugated_box,Corrugated boxes / paperboard,Scope 3,2235.8,kg,,,Metered / invoice,Purchase orders
+2026-11,plastic_film,Plastic packaging film (LDPE),Scope 3,464.7,kg,,,Estimated,Store-keeper estimate
+2026-11,road_freight,Inbound road freight (truck),Scope 3,37585.4,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-11,car_travel,Business travel – car / taxi,Scope 3,865.8,km,,,Proxy / spend-based,Taxi reimbursements
+2026-11,,Wheat flour (purchased),Scope 3,43257.8,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-11,,Edible oil (purchased),Scope 3,3229.2,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-12,grid_electricity,Grid electricity,Scope 2,17823.0,kWh,,,Metered / invoice,MSEDCL bill 2026-12
+2026-12,solar_captive,Rooftop solar (own use),Scope 2,4750.6,kWh,,,Metered / invoice,Inverter export log
+2026-12,diesel_dg,Diesel – DG set / boiler,Scope 1,306.2,litre,,,Metered / invoice,Diesel purchase invoice
+2026-12,diesel_vehicle,Diesel – company vehicles,Scope 1,633.0,litre,,,Calculated from records,Delivery van fuel log
+2026-12,petrol_vehicle,Petrol – company vehicles,Scope 1,116.4,litre,,,Calculated from records,Two-wheeler fuel claims
+2026-12,lpg,LPG (commercial cylinders),Scope 1,842.9,kg,,,Metered / invoice,LPG cylinder challans
+2026-12,png,Piped natural gas (PNG),Scope 1,2182.8,scm,,,Metered / invoice,MNGL gas bill
+2026-12,corrugated_box,Corrugated boxes / paperboard,Scope 3,2293.7,kg,,,Metered / invoice,Purchase orders
+2026-12,plastic_film,Plastic packaging film (LDPE),Scope 3,479.4,kg,,,Estimated,Store-keeper estimate
+2026-12,road_freight,Inbound road freight (truck),Scope 3,36741.1,tonne-km,,,Estimated,Tonnage x supplier distance
+2026-12,car_travel,Business travel – car / taxi,Scope 3,871.4,km,,,Proxy / spend-based,Taxi reimbursements
+2026-12,,Wheat flour (purchased),Scope 3,41471.3,kg,0.55,Screening estimate - verify with supplier,Metered / invoice,GRN weighbridge
+2026-12,,Edible oil (purchased),Scope 3,3139.8,kg,3.3,Screening estimate - verify with supplier,Metered / invoice,Purchase invoices
+2026-04,r32,Refrigerant R-32 top-up,Scope 1,4.0,kg,,,Metered / invoice,AC service report
+2026-10,r32,Refrigerant R-32 top-up,Scope 1,4.0,kg,,,Metered / invoice,AC service report

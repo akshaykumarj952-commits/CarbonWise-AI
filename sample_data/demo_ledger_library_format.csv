@@ -1,0 +1,56 @@
+period,factor_key,activity,quantity,data_quality,evidence
+2026-07,grid_electricity,Grid electricity,18200.0,Metered / invoice,MSEDCL bill 2026-07
+2026-07,diesel_dg,Diesel – DG set / boiler,380.0,Metered / invoice,Fuel purchase invoices
+2026-07,diesel_vehicle,Diesel – company vehicles,520.0,Calculated from records,Vehicle fuel log
+2026-07,petrol_vehicle,Petrol – company vehicles,140.0,Calculated from records,Vehicle fuel log
+2026-07,lpg,LPG (commercial cylinders),190.0,Metered / invoice,Cylinder delivery challans
+2026-07,corrugated_box,Corrugated boxes / paperboard,1400.0,Metered / invoice,Purchase orders
+2026-07,plastic_film,Plastic packaging film (LDPE),210.0,Estimated,Store-keeper estimate
+2026-07,steel,Purchased steel,4200.0,Metered / invoice,GRN / weighbridge slips
+2026-07,road_freight,Inbound road freight (truck),21000.0,Estimated,Tonnage × supplier distance
+2026-08,grid_electricity,Grid electricity,18900.0,Metered / invoice,MSEDCL bill 2026-08
+2026-08,diesel_dg,Diesel – DG set / boiler,410.0,Metered / invoice,Fuel purchase invoices
+2026-08,diesel_vehicle,Diesel – company vehicles,540.0,Calculated from records,Vehicle fuel log
+2026-08,petrol_vehicle,Petrol – company vehicles,150.0,Calculated from records,Vehicle fuel log
+2026-08,lpg,LPG (commercial cylinders),195.0,Metered / invoice,Cylinder delivery challans
+2026-08,corrugated_box,Corrugated boxes / paperboard,1450.0,Metered / invoice,Purchase orders
+2026-08,plastic_film,Plastic packaging film (LDPE),220.0,Estimated,Store-keeper estimate
+2026-08,steel,Purchased steel,4350.0,Metered / invoice,GRN / weighbridge slips
+2026-08,road_freight,Inbound road freight (truck),22000.0,Estimated,Tonnage × supplier distance
+2026-09,grid_electricity,Grid electricity,17600.0,Metered / invoice,MSEDCL bill 2026-09
+2026-09,diesel_dg,Diesel – DG set / boiler,365.0,Metered / invoice,Fuel purchase invoices
+2026-09,diesel_vehicle,Diesel – company vehicles,505.0,Calculated from records,Vehicle fuel log
+2026-09,petrol_vehicle,Petrol – company vehicles,135.0,Calculated from records,Vehicle fuel log
+2026-09,lpg,LPG (commercial cylinders),185.0,Metered / invoice,Cylinder delivery challans
+2026-09,corrugated_box,Corrugated boxes / paperboard,1380.0,Metered / invoice,Purchase orders
+2026-09,plastic_film,Plastic packaging film (LDPE),205.0,Estimated,Store-keeper estimate
+2026-09,steel,Purchased steel,4100.0,Metered / invoice,GRN / weighbridge slips
+2026-09,road_freight,Inbound road freight (truck),20500.0,Estimated,Tonnage × supplier distance
+2026-10,grid_electricity,Grid electricity,19400.0,Metered / invoice,MSEDCL bill 2026-10
+2026-10,diesel_dg,Diesel – DG set / boiler,1350.0,Metered / invoice,Fuel purchase invoices
+2026-10,diesel_vehicle,Diesel – company vehicles,560.0,Calculated from records,Vehicle fuel log
+2026-10,petrol_vehicle,Petrol – company vehicles,155.0,Calculated from records,Vehicle fuel log
+2026-10,lpg,LPG (commercial cylinders),200.0,Metered / invoice,Cylinder delivery challans
+2026-10,corrugated_box,Corrugated boxes / paperboard,1520.0,Metered / invoice,Purchase orders
+2026-10,plastic_film,Plastic packaging film (LDPE),230.0,Estimated,Store-keeper estimate
+2026-10,steel,Purchased steel,4500.0,Metered / invoice,GRN / weighbridge slips
+2026-10,road_freight,Inbound road freight (truck),23000.0,Estimated,Tonnage × supplier distance
+2026-11,grid_electricity,Grid electricity,18800.0,Metered / invoice,MSEDCL bill 2026-11
+2026-11,diesel_dg,Diesel – DG set / boiler,420.0,Metered / invoice,Fuel purchase invoices
+2026-11,diesel_vehicle,Diesel – company vehicles,530.0,Calculated from records,Vehicle fuel log
+2026-11,petrol_vehicle,Petrol – company vehicles,145.0,Calculated from records,Vehicle fuel log
+2026-11,lpg,LPG (commercial cylinders),190.0,Metered / invoice,Cylinder delivery challans
+2026-11,corrugated_box,Corrugated boxes / paperboard,1480.0,Metered / invoice,Purchase orders
+2026-11,plastic_film,Plastic packaging film (LDPE),225.0,Estimated,Store-keeper estimate
+2026-11,steel,Purchased steel,4400.0,Metered / invoice,GRN / weighbridge slips
+2026-11,road_freight,Inbound road freight (truck),22400.0,Estimated,Tonnage × supplier distance
+2026-12,grid_electricity,Grid electricity,17900.0,Metered / invoice,MSEDCL bill 2026-12
+2026-12,diesel_dg,Diesel – DG set / boiler,395.0,Metered / invoice,Fuel purchase invoices
+2026-12,diesel_vehicle,Diesel – company vehicles,515.0,Calculated from records,Vehicle fuel log
+2026-12,petrol_vehicle,Petrol – company vehicles,140.0,Calculated from records,Vehicle fuel log
+2026-12,lpg,LPG (commercial cylinders),185.0,Metered / invoice,Cylinder delivery challans
+2026-12,corrugated_box,Corrugated boxes / paperboard,1420.0,Metered / invoice,Purchase orders
+2026-12,plastic_film,Plastic packaging film (LDPE),215.0,Estimated,Store-keeper estimate
+2026-12,steel,Purchased steel,4250.0,Metered / invoice,GRN / weighbridge slips
+2026-12,road_freight,Inbound road freight (truck),21300.0,Estimated,Tonnage × supplier distance
+2026-09,r410a,Refrigerant R-410A top-up,3.5,Metered / invoice,AC service report

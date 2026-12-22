@@ -1,0 +1,3 @@
+period,activity,scope,quantity,unit,factor,factor_source,data_quality,evidence
+2026-12,Aluminium ingots,Scope 3,500,kg,8.6,Supplier EPD 2025,Metered / invoice,PO 4471
+2026-12,Biomass briquettes (boiler),Scope 1,2000,kg,0.03,CH4/N2O only - biogenic CO2 reported separately,Calculated from records,Boiler log
