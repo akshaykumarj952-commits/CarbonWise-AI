@@ -51,7 +51,7 @@ html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
 .pill {{ display:inline-block; border-radius:20px; padding:2px 9px; font-size:10px; font-weight:800; margin-right:6px; }}
 .small-muted {{ color:{MUTED}; font-size:11px; }}
 .win {{ background:linear-gradient(115deg,#132F3A,{CARD}); border:1px solid {TEAL}66; border-radius:16px; padding:16px 19px; margin-bottom:14px; min-height:112px; }}
-.win-money {{ font-family:Manrope; font-size:23px; font-weight:800; color:{TEAL}; }}
+.win-money {{ font-family:Manrope; font-size:19px; font-weight:800; color:{TEAL}; }}
 .win-action {{ color:{INK}; font-size:14px; margin:2px 0 6px; }}
 div.stButton > button, .stDownloadButton button {{ border-radius:10px; font-weight:700; }}
 </style>""", unsafe_allow_html=True)
@@ -263,7 +263,8 @@ if page == PAGES[0]:
     wins = quick_wins(ranked, S.annual_qty)
     if not wins.empty:
         for col, r in zip(st.columns(len(wins)), wins.itertuples()):
-            payback = (f"{max(1, round(r.Payback_years * 12))} months" if r.Payback_years < 1
+            months = max(1, round(r.Payback_years * 12))
+            payback = (f"{months} month{'s' if months > 1 else ''}" if r.Payback_years < 1
                        else f"{r.Payback_years:.1f} years")
             col.markdown(f'<div class="win"><div class="eyebrow">Quick win</div>'
                          f'<div class="win-money">You could save {inr(r.Annual_savings_INR)}/year</div>'
