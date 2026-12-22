@@ -69,6 +69,19 @@ FACTORS: dict[str, Factor] = {f.key: f for f in [
            "Screening estimate for Indian BF-BOF steel (worldsteel range 2.0-2.6)", 30, 65.0),
     Factor("car_travel", "Business travel – car / taxi", "Travel", "Scope 3", "km", 0.17,
            "UK DESNZ/DEFRA 2024 average car (proxy)", 25, 14.0),
+    Factor("air_domestic", "Business travel – domestic flight", "Travel", "Scope 3", "passenger-km", 0.255,
+           "UK DESNZ/DEFRA 2024 domestic flight (proxy)", 25, 6.0,
+           "Confirm the value and radiative-forcing treatment in the DEFRA tables before formal reporting."),
+    Factor("water_municipal", "Water – municipal supply", "Water", "Scope 3", "kL", 0.344,
+           "Screening estimate (CEA/CPHEEO-based assumption, not a published factor)", 50, 50.0,
+           "1 kL = 1 cubic metre. Depends heavily on local pumping and treatment."),
+    Factor("waste_landfill", "Waste sent to landfill", "Waste", "Scope 3", "kg", 0.58,
+           "Screening estimate after IPCC 2006 defaults for India (not a single published factor)", 50, 3.0,
+           "Varies with waste composition and landfill management."),
+    # ---- Scope 1: process gases ------------------------------------------
+    Factor("welding_co2", "Welding gas (CO2 shielding)", "Process gas", "Scope 1", "kg", 1.0,
+           "Direct release: 1 kg of CO2 used = 1 kg emitted", 5, 40.0,
+           "For argon/CO2 mixes, enter only the CO2 weight."),
 ]}
 
 CUSTOM_KEY = "custom"

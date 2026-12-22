@@ -13,7 +13,8 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Click **Load demo** in the sidebar to load six months of data for a sample auto-components unit in Pune.
+On first run the Overview page walks you through entering your electricity bill and fuel use.
+Alternatively, click **Load demo** in the sidebar to load six months of data for a sample auto-components unit in Pune.
 Run the tests with `python -m pytest -q`.
 
 ## Features

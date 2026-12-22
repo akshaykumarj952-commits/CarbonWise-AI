@@ -335,7 +335,8 @@ elif page == PAGES[1]:
             dq = c2.selectbox("How were these numbers obtained?", list(DATA_QUALITY), index=0,
                               help="\n".join(f"{k}: {v['help']}" for k, v in DATA_QUALITY.items()))
             quick_keys = ["grid_electricity", "solar_captive", "diesel_dg", "diesel_vehicle", "petrol_vehicle", "lpg",
-                          "png", "corrugated_box", "plastic_film", "road_freight"]
+                          "png", "corrugated_box", "plastic_film", "road_freight",
+                          "water_municipal", "waste_landfill", "air_domestic", "welding_co2"]
             vals = {}
             cols = st.columns(5)
             for i, k in enumerate(quick_keys):
@@ -693,7 +694,8 @@ elif page == PAGES[7]:
 **Formula.** `Emissions (kg CO₂e) = Activity quantity × Emission factor` – the GHG Protocol activity-based method.
 
 **Scopes.** Scope 1 = fuels burned on site and in owned vehicles, plus refrigerant leaks. Scope 2 = purchased grid electricity
-(location-based, CEA national grid factor). Scope 3 = purchased materials, packaging, inbound freight and business travel (screening only).
+(location-based, CEA national grid factor). Scope 3 = purchased materials, packaging, inbound freight, business travel,
+water supply and landfill waste (screening only).
 
 **Uncertainty.** Each record combines the factor's uncertainty with the activity-data quality tier
 (metered ±5%, calculated ±15%, estimated ±30%, proxy ±50%) as √(a² + b²). Records are combined in quadrature assuming independent errors.

@@ -19,6 +19,18 @@ def test_scope_assignment_from_library():
     assert make_row("2026-01", "road_freight", 10)["scope"] == "Scope 3"
 
 
+@pytest.mark.parametrize("key,scope,unit,factor", [
+    ("water_municipal", "Scope 3", "kL", 0.344), ("waste_landfill", "Scope 3", "kg", 0.58),
+    ("air_domestic", "Scope 3", "passenger-km", 0.255), ("welding_co2", "Scope 1", "kg", 1.0),
+])
+def test_added_factors(key, scope, unit, factor):
+    c = calculate(pd.DataFrame([make_row("2026-01", key, 100)]))
+    assert (c.scope.iloc[0], c.unit.iloc[0]) == (scope, unit)
+    assert c.emissions_kg.iloc[0] == pytest.approx(100 * factor)
+    f = FACTORS[key]
+    assert f.source and f.factor_uncertainty_pct > 0 and f.default_price_inr > 0
+
+
 def test_annualisation_and_summary():
     s = summarise(calculate(demo_ledger()))
     assert s.months == 6
