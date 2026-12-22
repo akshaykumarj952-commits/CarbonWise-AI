@@ -17,7 +17,7 @@ import streamlit as st
 
 from carbonwise.engine import (LEDGER_COLUMNS, MEASURES, SCOPES, calculate, demo_ledger, detect_anomalies,
                                empty_ledger, evaluate_measures, generate_insights, intensity_metrics, make_row,
-                               narrative, optimise_portfolio, quick_wins, share_summary, summarise, validate_import)
+                               narrative, normalise_period, optimise_portfolio, quick_wins, share_summary, summarise, validate_import)
 from carbonwise.factors import CUSTOM_KEY, DATA_QUALITY, DEFAULT_DQ, FACTORS, factor_label
 from carbonwise.report import build_pdf
 
@@ -95,6 +95,18 @@ init_state()
 P = st.session_state.profile
 
 
+def reset_onboarding():
+    for k in ("onboard_step", "onboard_month", "onboard_finished"):
+        st.session_state.pop(k, None)
+
+
+def load_demo():
+    reset_onboarding()
+    st.session_state.ledger = demo_ledger()
+    save()
+    st.rerun()
+
+
 def add_rows(rows: list[dict]):
     st.session_state.ledger = pd.concat([st.session_state.ledger, pd.DataFrame(rows, columns=LEDGER_COLUMNS)], ignore_index=True)
     save()
@@ -168,10 +180,9 @@ with st.sidebar:
             st.toast("Profile saved")
     c1, c2 = st.columns(2)
     if c1.button("Load demo", width="stretch", help="Six months of data for a sample auto-components unit"):
-        st.session_state.ledger = demo_ledger()
-        save()
-        st.rerun()
+        load_demo()
     if c2.button("Clear data", width="stretch"):
+        reset_onboarding()
         st.session_state.ledger = empty_ledger()
         save()
         st.rerun()
@@ -190,15 +201,65 @@ st.markdown(f'<div class="hero"><div class="eyebrow">Climate action, made practi
 
 
 def empty_state():
-    st.info("No activity data yet. Click **Load demo** in the sidebar to explore, or go to **📝 Add data** to enter this month's bills.")
+    st.info("No activity data yet. Open **🏠 Overview** for the guided setup, go to **📝 Add data**, or click **Load demo** in the sidebar.")
+
+
+FUEL_KEYS = ["diesel_dg", "diesel_vehicle", "petrol_vehicle", "lpg"]
+
+
+def onboarding(step: int):
+    """First-run walkthrough. Each step saves straight to the ledger, so nothing is lost if the user leaves."""
+    header("Welcome", "Let's find your carbon footprint", "Three short steps. Have your latest electricity bill and fuel records handy.")
+    titles = ["Electricity bill", "Fuel use", "Your footprint"]
+    for n, (col, title) in enumerate(zip(st.columns(3), titles), start=1):
+        mark = "✅" if n < step else ("👉" if n == step else "○")
+        col.markdown(f'<div class="insight"><div class="small-muted">STEP {n}</div><b>{mark} {title}</b></div>', unsafe_allow_html=True)
+
+    this_month = st.session_state.get("onboard_month", date.today().strftime("%Y-%m"))
+    with st.form(f"onboard_{step}"):
+        st.markdown("#### Enter your latest electricity bill" if step == 1 else "#### Add your fuel use")
+        c1, c2 = st.columns([1, 2])
+        period = c1.text_input("Month (YYYY-MM)", this_month, key=f"ob_month_{step}")
+        dq = c2.selectbox("How were these numbers obtained?", list(DATA_QUALITY), index=0, key=f"ob_dq_{step}")
+        keys = ["grid_electricity"] if step == 1 else FUEL_KEYS
+        vals = {k: col.number_input(f"{FACTORS[k].label} ({FACTORS[k].unit})", min_value=0.0, value=0.0, step=1.0, key=f"ob_{k}")
+                for col, k in zip(st.columns(len(keys)), keys)}
+        evidence = st.text_input("Evidence reference (bill no., invoice) – optional", key=f"ob_ev_{step}")
+        b1, b2 = st.columns(2)
+        go_next = b1.form_submit_button("Save and continue" if step == 1 else "See my footprint", type="primary", width="stretch")
+        skip = b2.form_submit_button("I don't have this – skip", width="stretch")
+
+    if go_next or skip:
+        p = normalise_period(period)
+        rows = [] if skip else [make_row(p, k, v, dq, evidence) for k, v in vals.items() if v > 0]
+        if not skip and not p:
+            st.error("Month must look like 2026-12.")
+        elif not skip and not rows:
+            st.warning("Enter a quantity, or skip this step.")
+        elif step == 2 and not rows and st.session_state.ledger.empty:
+            st.warning("There is nothing to show yet – enter at least one fuel quantity, or load the demo.")
+        else:
+            if rows:
+                add_rows(rows)
+                st.session_state.onboard_month = p
+            st.session_state.onboard_step = 2 if step == 1 else "done"
+            st.session_state.onboard_finished = step == 2
+            st.rerun()
+
+    st.caption("Just exploring? Load six months of sample data instead.")
+    if st.button("Load demo", key="ob_demo"):
+        load_demo()
 
 
 # ================================================================ OVERVIEW
 if page == PAGES[0]:
-    header("Command centre", "Your carbon footprint at a glance", "Every number below is calculated from your own bills and records.")
-    if calc.empty:
-        empty_state()
+    step = st.session_state.get("onboard_step")
+    if step == 2 or calc.empty:
+        onboarding(2 if step == 2 else 1)
         st.stop()
+    header("Command centre", "Your carbon footprint at a glance", "Every number below is calculated from your own bills and records.")
+    if st.session_state.pop("onboard_finished", False):
+        st.success("Step 3 of 3 done – here is your footprint. Add more months and sources under 📝 Add data to sharpen it.")
     wins = quick_wins(ranked, S.annual_qty)
     if not wins.empty:
         for col, r in zip(st.columns(len(wins)), wins.itertuples()):
@@ -281,7 +342,6 @@ elif page == PAGES[1]:
                 vals[k] = cols[i % 5].number_input(f"{FACTORS[k].label} ({FACTORS[k].unit})", min_value=0.0, value=0.0, step=1.0, key=f"q_{k}")
             evidence = st.text_input("Evidence reference (bill no., invoice, log book)")
             if st.form_submit_button("Add this month", type="primary", width="stretch"):
-                from carbonwise.engine import normalise_period
                 p = normalise_period(period)
                 rows = [make_row(p, k, v, dq, evidence) for k, v in vals.items() if v > 0]
                 if not p:
@@ -312,7 +372,6 @@ elif page == PAGES[1]:
                 st.caption(f"Source: {FACTORS[lib].source}" + (f" · {FACTORS[lib].note}" if FACTORS[lib].note else ""))
             evidence = st.text_input("Evidence reference")
             if st.form_submit_button("Add record", type="primary"):
-                from carbonwise.engine import normalise_period
                 p = normalise_period(period)
                 if not p or qty <= 0 or (lib == CUSTOM_KEY and (not custom["activity"].strip() or custom["factor"] <= 0)):
                     st.error("Check the month format, quantity > 0, and (for custom sources) name and factor.")
@@ -619,6 +678,7 @@ elif page == PAGES[6]:
                 data = json.load(rest)
                 st.session_state.profile.update(data.get("profile", {}))
                 st.session_state.ledger = pd.DataFrame(data["ledger"]).reindex(columns=LEDGER_COLUMNS)
+                reset_onboarding()
                 save()
                 st.rerun()
             except Exception as ex:
