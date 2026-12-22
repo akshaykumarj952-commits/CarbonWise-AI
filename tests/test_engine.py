@@ -2,7 +2,7 @@ import math
 import pandas as pd
 import pytest
 from carbonwise.engine import (MEASURES, calculate, demo_ledger, detect_anomalies, evaluate_measures,
-                               make_row, optimise_portfolio, summarise, validate_import, normalise_period, quick_wins)
+                               make_row, optimise_portfolio, summarise, validate_import, normalise_period, quick_wins, share_summary)
 from carbonwise.factors import FACTORS
 
 
@@ -83,3 +83,15 @@ def test_quick_wins_are_cheap_fast_and_sorted_by_money():
     assert list(w.Annual_savings_INR) == sorted(w.Annual_savings_INR, reverse=True)
     none = quick_wins(evaluate_measures(MEASURES, {}, {}, 0.10), {})
     assert none.empty
+
+
+def test_share_summary_latest_month():
+    c = calculate(pd.DataFrame([make_row("2026-01", "grid_electricity", 1000, "Metered / invoice"),
+                                make_row("2026-02", "grid_electricity", 2000, "Metered / invoice")]))
+    text = share_summary(c, "Acme\nWorks", pd.DataFrame())
+    assert text == "Acme Works — Feb 2026: 1.5 tCO₂e, +100% MoM. Top source: Grid electricity (100%). DQ: 100/100."
+
+
+def test_share_summary_skips_mom_across_a_gap():
+    c = calculate(pd.DataFrame([make_row("2026-01", "lpg", 10), make_row("2026-03", "lpg", 10)]))
+    assert "MoM" not in share_summary(c, "Acme", pd.DataFrame())

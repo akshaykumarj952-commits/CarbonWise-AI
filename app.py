@@ -17,7 +17,7 @@ import streamlit as st
 
 from carbonwise.engine import (LEDGER_COLUMNS, MEASURES, SCOPES, calculate, demo_ledger, detect_anomalies,
                                empty_ledger, evaluate_measures, generate_insights, intensity_metrics, make_row,
-                               narrative, optimise_portfolio, quick_wins, summarise, validate_import)
+                               narrative, optimise_portfolio, quick_wins, share_summary, summarise, validate_import)
 from carbonwise.factors import CUSTOM_KEY, DATA_QUALITY, DEFAULT_DQ, FACTORS, factor_label
 from carbonwise.report import build_pdf
 
@@ -226,6 +226,12 @@ if page == PAGES[0]:
         metric("DATA QUALITY INDEX", f"{S.dq_index:.0f} / 100", "Emissions-weighted evidence strength")
 
     st.markdown(f'<div class="callout">{narrative(S, esc(P["business"]), intens).replace("**", "")}</div>', unsafe_allow_html=True)
+
+    if st.button("📲 Share Summary", help="A short WhatsApp-ready text for the latest recorded month"):
+        st.session_state.show_share = not st.session_state.get("show_share", False)
+    if st.session_state.get("show_share"):
+        st.code(share_summary(calc, P["business"], wins), language=None, wrap_lines=True)
+        st.caption("Use the copy icon at the top right of the box, then paste into WhatsApp.")
 
     a, b = st.columns([1.5, 1])
     with a:

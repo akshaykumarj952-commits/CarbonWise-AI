@@ -411,6 +411,43 @@ def quick_wins(evaluated: pd.DataFrame, annual_qty: dict, n: int = 2) -> pd.Data
     return wins.sort_values("Annual_savings_INR", ascending=False).head(n)
 
 
+def _short_inr(v: float) -> str:
+    if v >= 1e7:
+        return f"₹{v / 1e7:.1f}Cr"
+    if v >= 1e5:
+        return f"₹{v / 1e5:.1f}L"
+    if v >= 1e3:
+        return f"₹{v / 1e3:.0f}K"
+    return f"₹{v:.0f}"
+
+
+def share_summary(calc: pd.DataFrame, business: str, wins: pd.DataFrame) -> str:
+    """One-line plain-text summary of the latest recorded month, for WhatsApp.
+
+    Footprint, top source and data quality describe that month; the saving is annual.
+    Month-on-month is shown only when the calendar month before it has data.
+    """
+    if calc.empty:
+        return ""
+    latest = str(calc.period.max())
+    month = calc[calc.period == latest]
+    s = summarise(month)
+    when = pd.Period(latest, freq="M")
+    head = f"{' '.join(str(business).split())} — {when.strftime('%b %Y')}: {s.total_t:,.1f} tCO₂e"
+    prev_kg = float(calc[calc.period == str(when - 1)].emissions_kg.sum())
+    if prev_kg > 0:
+        head += f", {(s.total_kg - prev_kg) / prev_kg * 100:+.0f}% MoM"
+    parts = [head]
+    if s.total_kg > 0:
+        top = s.by_activity.groupby("activity").emissions_kg.sum()
+        parts.append(f"Top source: {top.idxmax()} ({top.max() / s.total_kg * 100:.0f}%)")
+    parts.append(f"DQ: {s.dq_index:.0f}/100")
+    if not wins.empty:
+        w = wins.iloc[0]
+        parts.append(f"Top saving: {w.Measure} — save {_short_inr(w.Annual_savings_INR)}/yr")
+    return ". ".join(parts) + "."
+
+
 # ---------------------------------------------------------------------------
 # Demo data – a 6-month record of a realistic small auto-components unit
 # ---------------------------------------------------------------------------
