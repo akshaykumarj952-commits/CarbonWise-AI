@@ -4,6 +4,8 @@ CarbonWise turns electricity bills, fuel invoices and purchase records into a ca
 range**, finds hotspots and anomalies, and recommends the green investments that pay back fastest, with
 budget-constrained portfolio optimisation and a marginal abatement cost curve (MACC).
 
+**Built with:** Python · Streamlit · pandas · NumPy · Plotly · ReportLab · pytest
+
 ## Quick start
 
 ```bash
@@ -15,13 +17,15 @@ streamlit run app.py
 
 On first run the Overview page walks you through entering your electricity bill and fuel use.
 Alternatively, click **Load demo** in the sidebar to load six months of data for a sample auto-components unit in Pune.
-Run the tests with `python -m pytest -q`.
+Run the tests with `python -m pytest -q` (19 tests, passing on Python 3.14).
+
+Your entries are saved to a local `data/` folder. There are no user accounts, so run it as a single-user tool.
 
 ## Features
 
 | Page | What it does |
 |---|---|
-| 🏠 Overview | Footprint + likely range, annualised total, carbon intensity (per unit and per ₹ lakh), data-quality index, auto-written summary, top action |
+| 🏠 Overview | Guided first-run setup, quick-win rupee savings, WhatsApp-ready share summary, footprint + likely range, annualised total, carbon intensity (per unit and per ₹ lakh), data-quality index, auto-written summary, top action |
 | 📝 Add data | **Monthly quick entry** (all bills in one form), single records, validated CSV import with template, editable ledger with delete |
 | 💡 Insights | Rule-based findings (each shows the rule that fired), Pareto 80/20 chart, **statistical anomaly detection** (robust z-score) |
 | 💰 Investment optimizer | Savings and CO₂ calculated from *your* consumption and prices, NPV, payback, ₹/tCO₂e, **MACC chart**, **budget-constrained portfolio optimiser** with no double counting, finance-scheme hints |
@@ -37,8 +41,10 @@ app.py                  Streamlit UI
 carbonwise/factors.py   Emission-factor library (CEA, IPCC, DEFRA) + data-quality tiers
 carbonwise/engine.py    Calculations, uncertainty, anomalies, insights, optimiser (pure Python, tested)
 carbonwise/report.py    PDF report
-tests/test_engine.py    Unit tests
-sample_data/            Example CSVs in both import formats
+tests/test_engine.py    Calculation and import tests
+tests/test_app.py       Onboarding walkthrough tests (Streamlit AppTest)
+sample_data/            Demo, custom-factor, 12-month and invalid-row CSVs
+REVIEW.md               Review of the original prototype and what changed
 data/                   Auto-saved workspace (created at runtime, git-ignored)
 ```
 
