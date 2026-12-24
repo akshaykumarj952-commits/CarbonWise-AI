@@ -112,11 +112,33 @@ flowchart TD
 
 ---
 
+## Demo screenshots
+
+Captured from the 6-month Pune auto-components demo dataset (`Load demo`):
+
+| Overview | Add data |
+|---|---|
+| ![Overview](docs/screenshots/01_overview.png) | ![Add data](docs/screenshots/02_add_data.png) |
+
+| Insights & anomalies | Investment optimizer |
+|---|---|
+| ![Insights](docs/screenshots/03_insights.png) | ![Investment optimizer](docs/screenshots/04_investment_optimizer.png) |
+
+| Scenario planner | Data quality |
+|---|---|
+| ![Scenario planner](docs/screenshots/05_scenario_planner.png) | ![Data quality](docs/screenshots/06_data_quality.png) |
+
+| Reports | Methodology |
+|---|---|
+| ![Reports](docs/screenshots/07_reports.png) | ![Methodology](docs/screenshots/08_methodology.png) |
+
+---
+
 ## Emission factors & data quality
 
 Every activity row combines **factor uncertainty** and **activity data-quality uncertainty** in quadrature:
 
-$$\text{uncertainty}_{\%} = \sqrt{u_{\text{factor}}^2 + u_{\text{data}}^2}$$
+$$\text{uncertainty}_{\text{pct}} = \sqrt{u_{\text{factor}}^2 + u_{\text{data}}^2}$$
 
 | Data-quality tier | Uncertainty | Quality score | Typical evidence |
 |---|---:|---:|---|
@@ -149,6 +171,7 @@ sample_data/
   test_dataset_food_processing_12m.csv  12-month food-processing test dataset
   test_validation_errors.csv            Intentional invalid rows for import-validation testing
 .github/workflows/ci.yml                GitHub Actions CI/CD (lint, multi-version pytest + coverage, smoke check)
+docs/screenshots/                       Demo screenshots for all 8 Streamlit pages
 .streamlit/config.toml                  Dark theme & upload size configuration
 REVIEW.md                               Review of the original prototype and what changed
 data/                                   Auto-saved workspace (created at runtime, git-ignored)
