@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint & syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ruff
+        run: python -m pip install --upgrade pip && pip install ruff
+
+      - name: Bytecode compile check
+        run: python -m compileall -q app.py carbonwise tests
+
+      - name: Ruff critical & syntax checks
+        run: ruff check --select E9,F63,F7,F82 app.py carbonwise tests
+
+  test:
+    name: Pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest-cov
+
+      - name: Run tests with coverage
+        run: python -m pytest -v --cov=carbonwise --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage artifact
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  smoke:
+    name: End-to-end PDF & app smoke test
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify PDF report generation on demo ledger
+        run: |
+          python -c "
+          from carbonwise.engine import demo_ledger, calculate, summarise, detect_anomalies, generate_insights, evaluate_measures, optimise_portfolio, narrative, intensity_metrics, MEASURES
+          from carbonwise.report import build_pdf
+          calc = calculate(demo_ledger())
+          s = summarise(calc)
+          anoms = detect_anomalies(calc)
+          ins = generate_insights(calc, s, anoms)
+          ranked = evaluate_measures(MEASURES, s.annual_qty, {}, 0.10)
+          port = optimise_portfolio(ranked, s.annual_qty, 500_000, 'co2')
+          md = narrative(s, 'Smoke Test Unit', intensity_metrics(s, 500.0, 10000.0))
+          pdf = build_pdf(s, calc, 'Smoke Test Unit', 'Manufacturing', md, ins, ranked, port)
+          assert pdf.startswith(b'%PDF-'), 'Invalid PDF header'
+          assert len(pdf) > 2000, 'Unexpectedly small PDF'
+          print(f'Smoke check passed: generated {len(pdf)} byte PDF')
+          "
