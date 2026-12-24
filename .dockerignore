@@ -1,0 +1,13 @@
+.git/
+.github/
+.pytest_cache/
+.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.coverage
+coverage.xml
+data/
+docs/
+REVIEW.md

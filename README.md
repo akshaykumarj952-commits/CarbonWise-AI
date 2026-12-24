@@ -1,32 +1,48 @@
-# 🌿 CarbonWise AI – Carbon accounting & green-investment decisions for Indian MSMEs
+# 🌿 CarbonWise AI – Carbon Accounting & Green-Investment Decision Engine for Indian MSMEs
 
-CarbonWise turns electricity bills, fuel invoices and purchase records into a carbon footprint **with an uncertainty
-range**, finds hotspots and anomalies, and recommends the green investments that pay back fastest, with
-budget-constrained portfolio optimisation and a marginal abatement cost curve (MACC).
+> **Hackathon Demo & Senior Engineering Edition** — Turning raw electricity bills, fuel invoices, and purchase records into an **uncertainty-aware GHG inventory**, **robust statistical anomaly alerts**, and a **rupee-first green capex plan** in under 60 seconds.
 
-**Built with:** Python · Streamlit · pandas · NumPy · Plotly · ReportLab · pytest
+CarbonWise AI is a single-user, decision-grade carbon accounting and capital-allocation workbench tailored for Indian Micro, Small, and Medium Enterprises (MSMEs). It transforms raw utility bills, fuel invoices, and procurement logs into a **scope-classified GHG inventory with propagated uncertainty bounds**, surfaces operational anomalies via robust statistics, and evaluates abatement investments using **bottom-up consumption math, Marginal Abatement Cost Curves (MACC), and a budget-constrained portfolio optimiser that prevents double counting**.
+
+**Tech Stack:** Python 3.11–3.13 · Streamlit · pandas · NumPy · Plotly · ReportLab · pytest · Docker · GitHub Actions
 
 ---
 
-## Quick start
+## Table of contents
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-streamlit run app.py
-```
+- [Hackathon Pitch & 2-Minute Demo Script](#hackathon-pitch--2-minute-demo-script)
+- [Design Philosophy & Honest Positioning](#design-philosophy--honest-positioning)
+- [Architecture](#architecture)
+- [Mathematical & Algorithmic Foundations](#mathematical--algorithmic-foundations)
+- [Demo Screenshots](#demo-screenshots)
+- [Quick Start (Local & Docker)](#quick-start-local--docker)
+- [Feature Reference](#feature-reference)
+- [Emission Factors & Data Quality](#emission-factors--data-quality)
+- [Project Structure](#project-structure)
+- [CI/CD & Testing](#cicd--testing)
+- [Contributors](#contributors)
 
-On first run, the **Overview** page walks you through entering your electricity bill and fuel use.
-Alternatively, click **Load demo** in the sidebar to load six months of data for a sample auto-components unit in Pune (`Shree Ganesh Auto Components`, `2026-07` to `2026-12`).
+---
 
-Run the test suite with:
+## Hackathon Pitch & 2-Minute Demo Script
 
-```bash
-python -m pytest -v
-```
+- **The Problem:** Over 63 million Indian MSMEs face growing Scope 3 supplier questionnaires from OEMs/exporters and volatile diesel/power costs, yet existing carbon tools are either static spreadsheets or expensive enterprise platforms that stop at "here is your tonnage" without answering *"what should I fix first to save money?"*
+- **The Solution:** CarbonWise AI pairs **India-calibrated emission factors (CEA v20, IPCC, DEFRA)** with **rupee-denominated ROI, payback, and MACC optimisation**—designed to work on real shop-floor bills, even when half the data is estimated.
 
-Your entries are saved locally to `data/ledger.csv` and `data/profile.json` (git-ignored). There are no user accounts, so run it as a single-user tool.
+### 2-Minute Live Demo Walkthrough
+1. **Launch & Load Demo (`🏠 Overview`):** Click **Load demo** in the sidebar to load 6 months of data for *Shree Ganesh Auto Components* (Pune). Highlight the **Quick Win** cards (`₹1.72 L/yr` & `₹1.37 L/yr`), the **199.4 tCO₂e** footprint with its **uncertainty range** (`190.1–208.7 t`), and the 1-click **📲 Share Summary** for WhatsApp.
+2. **Catch Real Operational Spikes (`💡 Insights`):** Show the transparent rule-based findings (each displays the exact rule that fired) and the **Median/MAD robust z-score** automatically catching the October diesel-generator outage spike.
+3. **Capital Allocation Without Double Counting (`💰 Investment optimizer`):** Adjust the capex budget and show how the **MACC chart** and **combinatorial portfolio optimiser** combine overlapping electricity measures multiplicatively (`1 - (1 - r1)(1 - r2)`).
+4. **Export & Governance (`✅ Data quality` & `📄 Reports`):** Show the `94/100` emissions-weighted Data Quality Index and download the **A4 PDF management report** with full factor citations.
+
+---
+
+## Design Philosophy & Honest Positioning
+
+1. **Deterministic & Auditable ("Glass-Box AI"):** "AI" in CarbonWise means **transparent rule-based diagnostics** (every finding displays the exact rule and threshold that fired) and **robust statistical anomaly detection**, never an opaque black-box LLM or uncalibrated spend-based guess.
+2. **Uncertainty-First Reporting:** MSME data is messy—electricity bills are metered, whereas freight or packaging is often estimated. Rather than presenting false precision, every calculation propagates both **emission-factor uncertainty** and **activity data-quality uncertainty** into a likely range (`low_t`–`high_t`) and an emissions-weighted Data Quality Index (`0–100`).
+3. **Pure-Core / Thin-UI Separation:** All domain logic resides in [carbonwise/engine.py](carbonwise/engine.py) with zero Streamlit imports, enabling fast, deterministic unit testing (`97%` coverage) independent of the UI layer in [app.py](app.py).
+4. **Scope & Compliance Boundary:** Outputs are indicative management estimates for operational and capex screening—not a statutory BRSR filing or third-party audited GHG inventory. Always verify factors against the latest edition of each cited source before formal disclosure.
 
 ---
 
@@ -36,8 +52,8 @@ Your entries are saved locally to `data/ledger.csv` and `data/profile.json` (git
 
 ```mermaid
 flowchart LR
-    subgraph UI["Streamlit UI (app.py)"]
-        P1["Overview & Onboarding"]
+    subgraph UI["Streamlit Presentation Layer (app.py)"]
+        P1["Overview & Guided Onboarding"]
         P2["Add Data & CSV Import"]
         P3["Insights & Anomalies"]
         P4["Investment Optimizer"]
@@ -47,21 +63,21 @@ flowchart LR
         P8["Methodology"]
     end
 
-    subgraph Engine["Calculation & Decision Engine (carbonwise/engine.py)"]
+    subgraph Engine["Pure-Python Domain Engine (carbonwise/engine.py)"]
         VAL["validate_import / make_row"]
         CALC["calculate (Emissions + Quadrature Uncertainty)"]
         SUM["summarise (Scopes, Annualisation, DQ Index)"]
-        ANOM["detect_anomalies (Robust Z-Score)"]
-        INS["generate_insights (Transparent Rules)"]
+        ANOM["detect_anomalies (Median/MAD Robust Z-Score)"]
+        INS["generate_insights (Rule Engine)"]
         OPT["evaluate_measures & optimise_portfolio"]
     end
 
-    subgraph Lib["Emission Factors (carbonwise/factors.py)"]
+    subgraph Lib["Immutable Factor Registry (carbonwise/factors.py)"]
         EF["FACTORS (CEA v20, IPCC 2006/AR5, DEFRA 2024)"]
         DQ["DATA_QUALITY (4 Tiers: +/-5% to +/-50%)"]
     end
 
-    subgraph Out["Reporting & Storage"]
+    subgraph Out["Reporting & Persistence"]
         PDF["build_pdf (carbonwise/report.py)"]
         STORE["Local Workspace (data/ledger.csv, data/profile.json)"]
     end
@@ -79,13 +95,13 @@ flowchart LR
     UI <--> STORE
 ```
 
-### Data & Decision Pipeline
+### Data, Uncertainty & Decision Pipeline
 
 ```mermaid
 flowchart TD
     IN["Inputs: Guided Setup / Monthly Form / CSV Upload / Demo"] --> NORM["Normalise period (YYYY-MM) & scope (1/2/3)"]
     NORM --> CHECK{"Valid row?"}
-    CHECK -- No --> ERR["Collect row-level validation errors"]
+    CHECK -- No --> ERR["Collect row-level validation diagnostics"]
     CHECK -- Yes --> ROW["Build canonical ledger row"]
     ROW --> COMP["Emissions = quantity x factor"]
     COMP --> UNC["Row uncertainty = sqrt(factor_unc^2 + dq_unc^2)"]
@@ -97,7 +113,88 @@ flowchart TD
 
 ---
 
-## Features
+## Mathematical & Algorithmic Foundations
+
+### 1. Quadrature Uncertainty Propagation & Data Quality Index
+Each ledger row $i$ combines its emission-factor uncertainty $u_{\text{factor}, i}$ and activity data-quality uncertainty $u_{\text{data}, i}$ in quadrature:
+
+$$\text{uncertainty}_{\text{pct}, i} = \sqrt{u_{\text{factor}, i}^2 + u_{\text{data}, i}^2}$$
+
+Assuming independent errors across rows, total portfolio uncertainty in $\text{kg CO}_2\text{e}$ is aggregated in quadrature:
+
+$$U_{\text{total}} = \sqrt{\sum_i \left(E_i \cdot \frac{\text{uncertainty}_{\text{pct}, i}}{100}\right)^2}$$
+
+The **Data Quality Index** (`0–100`) is the emissions-weighted mean of row quality scores (`0.20` to `1.00`), ensuring high-emitting sources dominate data-improvement priorities.
+
+### 2. Robust Statistical Anomaly Detection
+Monthly activity series with $\ge 4$ periods are evaluated per `(activity, unit)` pair using the **Median** and **Median Absolute Deviation (MAD)** rather than mean/standard deviation, preventing a single spike from masking itself:
+
+$$z_t = \frac{0.6745 \cdot (q_t - \text{median}(q))}{\text{MAD}(q)}$$
+
+An anomaly is flagged only when $|z_t| \ge 3.0$ **and** $|\Delta \%| \ge 20\%$, filtering out statistically noisy but operationally trivial fluctuations.
+
+### 3. Financial Evaluation & Non-Double-Counting Portfolio Optimiser
+Every abatement measure is sized against the business's **own annualised consumption** (`annual_qty`) and local tariffs:
+- **NPV & Payback:** Uses standard annuity discounting $\text{NPV} = -\text{Capex} + (\text{Gross Saving} - \text{O\&M}) \cdot \frac{1 - (1 + r)^{-n}}{r}$.
+- **Marginal Abatement Cost (MAC):** $\text{MAC} = -\text{NPV} / \text{Lifetime CO}_2\text{e}$ (negative values indicate net-profitable abatement).
+- **Combinatorial Portfolio Search:** `optimise_portfolio` evaluates valid subsets within the capex budget (capped at top 16 scored candidates to bound $2^{16}$ search). Overlapping measures targeting the same emission source combine **multiplicatively**—e.g. two 10% electricity cuts yield $1 - (0.9 \times 0.9) = 19\%$ reduction rather than $20\%$—preventing inflated savings claims.
+
+---
+
+## Demo Screenshots
+
+Captured from the 6-month Pune auto-components demo dataset (`Load demo`):
+
+| Overview | Add data |
+|---|---|
+| ![Overview](docs/screenshots/01_overview.png) | ![Add data](docs/screenshots/02_add_data.png) |
+
+| Insights & anomalies | Investment optimizer |
+|---|---|
+| ![Insights](docs/screenshots/03_insights.png) | ![Investment optimizer](docs/screenshots/04_investment_optimizer.png) |
+
+| Scenario planner | Data quality |
+|---|---|
+| ![Scenario planner](docs/screenshots/05_scenario_planner.png) | ![Data quality](docs/screenshots/06_data_quality.png) |
+
+| Reports | Methodology |
+|---|---|
+| ![Reports](docs/screenshots/07_reports.png) | ![Methodology](docs/screenshots/08_methodology.png) |
+
+---
+
+## Quick Start (Local & Docker)
+
+### Option A: Local Python Environment
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+On first run, the **Overview** page walks you through entering your electricity bill and fuel use.
+Alternatively, click **Load demo** in the sidebar to load six months of data for a sample auto-components unit in Pune (`Shree Ganesh Auto Components`, `2026-07` to `2026-12`).
+
+### Option B: Docker
+
+```bash
+# Build the multi-stage runtime image (non-root user + healthcheck)
+docker build -t carbonwise-ai .
+
+# Run the app on http://localhost:8501 with persistent local storage
+docker run --rm -p 8501:8501 -v "$(pwd)/data:/app/data" carbonwise-ai
+
+# Run the full test suite inside the container
+docker run --rm carbonwise-ai python -m pytest -v
+```
+
+Your entries are saved locally to `data/ledger.csv` and `data/profile.json` (git-ignored). There are no user accounts, so run it as a single-user tool.
+
+---
+
+## Feature Reference
 
 | Page | What it does |
 |---|---|
@@ -112,11 +209,7 @@ flowchart TD
 
 ---
 
-## Emission factors & data quality
-
-Every activity row combines **factor uncertainty** and **activity data-quality uncertainty** in quadrature:
-
-$$\text{uncertainty}_{\%} = \sqrt{u_{\text{factor}}^2 + u_{\text{data}}^2}$$
+## Emission Factors & Data Quality
 
 | Data-quality tier | Uncertainty | Quality score | Typical evidence |
 |---|---:|---:|---|
@@ -129,10 +222,12 @@ Factor sources in `carbonwise/factors.py` include **CEA CO₂ Baseline Database 
 
 ---
 
-## Project structure
+## Project Structure
 
 ```text
 app.py                                  Streamlit UI (8 pages + local persistence)
+Dockerfile                              Multi-stage Python 3.12-slim container with non-root user & healthcheck
+.dockerignore                           Excludes git, caches, docs, and local runtime data from build context
 carbonwise/
   factors.py                            Emission-factor library (CEA, IPCC, DEFRA) + data-quality tiers
   engine.py                             Validation, calculations, uncertainty, anomalies, insights, optimiser
@@ -148,7 +243,8 @@ sample_data/
   custom_format_example.csv             Custom emission-factor CSV example
   test_dataset_food_processing_12m.csv  12-month food-processing test dataset
   test_validation_errors.csv            Intentional invalid rows for import-validation testing
-.github/workflows/ci.yml                GitHub Actions CI/CD (lint, multi-version pytest + coverage, smoke check)
+.github/workflows/ci.yml                GitHub Actions CI/CD (lint, multi-version pytest + coverage, smoke, Docker)
+docs/screenshots/                       Demo screenshots for all 8 Streamlit pages
 .streamlit/config.toml                  Dark theme & upload size configuration
 REVIEW.md                               Review of the original prototype and what changed
 data/                                   Auto-saved workspace (created at runtime, git-ignored)
@@ -156,18 +252,24 @@ data/                                   Auto-saved workspace (created at runtime
 
 ---
 
-## CI/CD & testing
+## CI/CD & Testing
+
+Run the full test suite locally with coverage:
+
+```bash
+python -m pytest -v --cov=carbonwise --cov-report=term-missing
+```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs automatically on pushes to `main` and on all pull requests:
 
 1. **Lint & syntax check** – `python -m compileall` and `ruff` critical checks (`E9,F63,F7,F82`) across `app.py`, `carbonwise/`, and `tests/`.
-2. **Test matrix & coverage** – `pytest` across Python `3.11`, `3.12`, and `3.13` with `pytest-cov` reporting coverage for `carbonwise`.
-3. **PDF & app smoke check** – Verifies end-to-end PDF generation and Streamlit app importability.
+2. **Test matrix & coverage** – `pytest` across Python `3.11`, `3.12`, and `3.13` (`32` tests, `97%` coverage on `carbonwise`) with `coverage.xml` artifact upload.
+3. **End-to-end PDF & app smoke check** – Verifies ReportLab PDF synthesis on `demo_ledger()`.
+4. **Docker build, in-container tests & healthcheck** – Builds `Dockerfile`, runs `pytest` inside the container, and verifies `GET /_stcore/health` returns `200 OK`.
 
 ---
 
-## Honest positioning
+## Contributors
 
-"AI" here means **transparent rule-based analysis and statistical anomaly detection**, not a trained black-box model.
-Results are indicative management estimates, not an audited GHG inventory or BRSR filing. Check emission factors against
-the latest edition of each source before formal reporting.
+- **Arrhat** ([@samudragupto](https://github.com/samudragupto))
+- **Akshay** ([@akshaykumarj952-commits](https://github.com/akshaykumarj952-commits))
