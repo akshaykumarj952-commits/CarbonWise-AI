@@ -1,5 +1,7 @@
 # 🌿 CarbonWise AI – Carbon Accounting & Green-Investment Decision Engine for Indian MSMEs
 
+> **Hackathon Demo & Senior Engineering Edition** — Turning raw electricity bills, fuel invoices, and purchase records into an **uncertainty-aware GHG inventory**, **robust statistical anomaly alerts**, and a **rupee-first green capex plan** in under 60 seconds.
+
 CarbonWise AI is a single-user, decision-grade carbon accounting and capital-allocation workbench tailored for Indian Micro, Small, and Medium Enterprises (MSMEs). It transforms raw utility bills, fuel invoices, and procurement logs into a **scope-classified GHG inventory with propagated uncertainty bounds**, surfaces operational anomalies via robust statistics, and evaluates abatement investments using **bottom-up consumption math, Marginal Abatement Cost Curves (MACC), and a budget-constrained portfolio optimiser that prevents double counting**.
 
 **Tech Stack:** Python 3.11–3.13 · Streamlit · pandas · NumPy · Plotly · ReportLab · pytest · Docker · GitHub Actions
@@ -8,6 +10,7 @@ CarbonWise AI is a single-user, decision-grade carbon accounting and capital-all
 
 ## Table of contents
 
+- [Hackathon Pitch & 2-Minute Demo Script](#hackathon-pitch--2-minute-demo-script)
 - [Design Philosophy & Honest Positioning](#design-philosophy--honest-positioning)
 - [Architecture](#architecture)
 - [Mathematical & Algorithmic Foundations](#mathematical--algorithmic-foundations)
@@ -17,6 +20,20 @@ CarbonWise AI is a single-user, decision-grade carbon accounting and capital-all
 - [Emission Factors & Data Quality](#emission-factors--data-quality)
 - [Project Structure](#project-structure)
 - [CI/CD & Testing](#cicd--testing)
+- [Contributors](#contributors)
+
+---
+
+## Hackathon Pitch & 2-Minute Demo Script
+
+- **The Problem:** Over 63 million Indian MSMEs face growing Scope 3 supplier questionnaires from OEMs/exporters and volatile diesel/power costs, yet existing carbon tools are either static spreadsheets or expensive enterprise platforms that stop at "here is your tonnage" without answering *"what should I fix first to save money?"*
+- **The Solution:** CarbonWise AI pairs **India-calibrated emission factors (CEA v20, IPCC, DEFRA)** with **rupee-denominated ROI, payback, and MACC optimisation**—designed to work on real shop-floor bills, even when half the data is estimated.
+
+### 2-Minute Live Demo Walkthrough
+1. **Launch & Load Demo (`🏠 Overview`):** Click **Load demo** in the sidebar to load 6 months of data for *Shree Ganesh Auto Components* (Pune). Highlight the **Quick Win** cards (`₹1.72 L/yr` & `₹1.37 L/yr`), the **199.4 tCO₂e** footprint with its **uncertainty range** (`190.1–208.7 t`), and the 1-click **📲 Share Summary** for WhatsApp.
+2. **Catch Real Operational Spikes (`💡 Insights`):** Show the transparent rule-based findings (each displays the exact rule that fired) and the **Median/MAD robust z-score** automatically catching the October diesel-generator outage spike.
+3. **Capital Allocation Without Double Counting (`💰 Investment optimizer`):** Adjust the capex budget and show how the **MACC chart** and **combinatorial portfolio optimiser** combine overlapping electricity measures multiplicatively (`1 - (1 - r1)(1 - r2)`).
+4. **Export & Governance (`✅ Data quality` & `📄 Reports`):** Show the `94/100` emissions-weighted Data Quality Index and download the **A4 PDF management report** with full factor citations.
 
 ---
 
@@ -249,3 +266,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs automatically on pushes to `mai
 2. **Test matrix & coverage** – `pytest` across Python `3.11`, `3.12`, and `3.13` (`32` tests, `97%` coverage on `carbonwise`) with `coverage.xml` artifact upload.
 3. **End-to-end PDF & app smoke check** – Verifies ReportLab PDF synthesis on `demo_ledger()`.
 4. **Docker build, in-container tests & healthcheck** – Builds `Dockerfile`, runs `pytest` inside the container, and verifies `GET /_stcore/health` returns `200 OK`.
+
+---
+
+## Contributors
+
+- **Arrhat** ([@samudragupto](https://github.com/samudragupto))
+- **Akshay** ([@akshaykumarj952-commits](https://github.com/akshaykumarj952-commits))
