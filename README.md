@@ -6,6 +6,8 @@ CarbonWise AI is a single-user, decision-grade carbon accounting and capital-all
 
 **Tech Stack:** Python 3.11–3.13 · Streamlit · pandas · NumPy · Plotly · ReportLab · pytest · Docker · GitHub Actions
 
+**Live demo:** [carbonwise-ai.streamlit.app](https://carbonwise-ai.streamlit.app)
+
 ---
 
 ## Table of contents
@@ -30,7 +32,7 @@ CarbonWise AI is a single-user, decision-grade carbon accounting and capital-all
 - **The Solution:** CarbonWise AI pairs **India-calibrated emission factors (CEA v20, IPCC, DEFRA)** with **rupee-denominated ROI, payback, and MACC optimisation**—designed to work on real shop-floor bills, even when half the data is estimated.
 
 ### 2-Minute Live Demo Walkthrough
-1. **Launch & Load Demo (`🏠 Overview`):** Click **Load demo** in the sidebar to load 6 months of data for *Shree Ganesh Auto Components* (Pune). Highlight the **Quick Win** cards (`₹1.72 L/yr` & `₹1.37 L/yr`), the **199.4 tCO₂e** footprint with its **uncertainty range** (`190.1–208.7 t`), and the 1-click **📲 Share Summary** for WhatsApp.
+1. **Launch & Load Demo (`🏠 Overview`):** Click **Load demo** in the sidebar to load 6 months of data for *Shree Ganesh Auto Components* (Pune). Highlight the **Quick Win** cards (`₹1.72 L/yr` & `₹1.37 L/yr`), the **199.4 tCO₂e** footprint with its **uncertainty range** (`190.1–208.7 t`), and the 1-click **📲 Share Summary** for WhatsApp. Point out that savings are labelled as estimates and very fast paybacks are flagged to check with a vendor quote.
 2. **Catch Real Operational Spikes (`💡 Insights`):** Show the transparent rule-based findings (each displays the exact rule that fired) and the **Median/MAD robust z-score** automatically catching the October diesel-generator outage spike.
 3. **Capital Allocation Without Double Counting (`💰 Investment optimizer`):** Adjust the capex budget and show how the **MACC chart** and **combinatorial portfolio optimiser** combine overlapping electricity measures multiplicatively (`1 - (1 - r1)(1 - r2)`).
 4. **Export & Governance (`✅ Data quality` & `📄 Reports`):** Show the `94/100` emissions-weighted Data Quality Index and download the **A4 PDF management report** with full factor citations.
@@ -79,7 +81,7 @@ flowchart LR
 
     subgraph Out["Reporting & Persistence"]
         PDF["build_pdf (carbonwise/report.py)"]
-        STORE["Local Workspace (data/ledger.csv, data/profile.json)"]
+        STORE["Local Workspace (data/ledger.csv, data/profile.json), localhost only"]
     end
 
     P1 & P2 --> VAL
@@ -143,7 +145,7 @@ Every abatement measure is sized against the business's **own annualised consump
 
 ## Demo Screenshots
 
-Captured from the 6-month Pune auto-components demo dataset (`Load demo`):
+Captured from the 6-month Pune auto-components demo dataset (`Load demo`), except the Hindi setup screen, which is what a new user sees:
 
 | Overview | Add data |
 |---|---|
@@ -160,6 +162,10 @@ Captured from the 6-month Pune auto-components demo dataset (`Load demo`):
 | Reports | Methodology |
 |---|---|
 | ![Reports](docs/screenshots/07_reports.png) | ![Methodology](docs/screenshots/08_methodology.png) |
+
+| First-run setup in Hindi | |
+|---|---|
+| ![Setup screen in Hindi](docs/screenshots/09_setup_hindi.png) | |
 
 ---
 
@@ -198,7 +204,7 @@ When opened on `localhost`, your entries are saved to `data/ledger.csv` and `dat
 
 | Page | What it does |
 |---|---|
-| 🏠 **Overview** | Guided first-run setup, quick-win rupee savings, WhatsApp-ready share summary, footprint + likely range, annualised total, carbon intensity (per unit and per ₹ lakh), data-quality index, auto-written summary, top action |
+| 🏠 **Overview** | Guided first-run setup (English or Hindi), quick-win rupee savings, WhatsApp-ready share summary, footprint + likely range, annualised total, carbon intensity (per unit and per ₹ lakh), data-quality index, auto-written summary, top action |
 | 📝 **Add data** | **Monthly quick entry** (all bills in one form), single records, validated CSV import with template, editable ledger with delete |
 | 💡 **Insights** | Rule-based findings (each shows the exact rule that fired), Pareto 80/20 chart, **statistical anomaly detection** (robust z-score using median & MAD) |
 | 💰 **Investment optimizer** | Savings and CO₂ calculated from *your* consumption and prices, NPV, payback, ₹/tCO₂e, **MACC chart**, **budget-constrained portfolio optimiser** (multiplicative overlap prevents double counting), finance-scheme hints (SIDBI 4E, BEE, SBI Surya Shakti) |
@@ -206,6 +212,11 @@ When opened on `localhost`, your entries are saved to `data/ledger.csv` and `dat
 | ✅ **Data quality** | Uncertainty breakdown, evidence gaps, "fix these first" uncertainty drivers, completeness checklist |
 | 📄 **Reports** | A4 PDF report (footprint, range, findings, investment plan, factor sources), CSV export, JSON backup/restore |
 | 📚 **Methodology** | Formulas, assumptions, full emission-factor library with sources |
+
+**On every page:**
+- A new user starts with a blank business profile; the sample company appears only with the demo.
+- **Clear data**, and **Load demo** over your own records, ask before replacing anything.
+- Each chart has a one-line text summary, and **Words used here** in the sidebar explains the carbon and finance terms.
 
 ---
 
@@ -225,7 +236,7 @@ Factor sources in `carbonwise/factors.py` include **CEA CO₂ Baseline Database 
 ## Project Structure
 
 ```text
-app.py                                  Streamlit UI (8 pages + local persistence)
+app.py                                  Streamlit UI (8 pages; saves to disk on localhost only)
 Dockerfile                              Multi-stage Python 3.12-slim container with non-root user & healthcheck
 .dockerignore                           Excludes git, caches, docs, and local runtime data from build context
 carbonwise/
