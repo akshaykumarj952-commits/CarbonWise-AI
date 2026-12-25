@@ -7,8 +7,10 @@ from __future__ import annotations
 import html
 import json
 import math
+import os
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pandas as pd
 import plotly.express as px
@@ -37,19 +39,20 @@ html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
 .hero {{ background:linear-gradient(115deg,#14283D 0%,#123B4A 62%,#14665F 100%); border-radius:20px; padding:22px 28px; margin-bottom:18px; }}
 .hero h1 {{ font-family:Manrope; font-size:27px; font-weight:800; margin:0 0 4px; color:#fff; }}
 .hero p {{ color:#D8EBDD; margin:0; font-size:14px; }}
-.eyebrow {{ text-transform:uppercase; letter-spacing:1.5px; font-size:10px; font-weight:800; color:#7DE7D8; margin-bottom:6px; }}
+.eyebrow {{ text-transform:uppercase; letter-spacing:1.5px; font-size:13px; font-weight:800; color:#7DE7D8; margin-bottom:6px; }}
 .section-title {{ font-family:Manrope; font-size:22px; font-weight:800; color:{INK}; margin:4px 0 2px; }}
-.section-sub {{ color:{MUTED}; font-size:13px; margin-bottom:14px; }}
+.section-sub {{ color:{MUTED}; font-size:14px; margin-bottom:14px; }}
 .metric {{ background:{CARD}; border:1px solid {LINE}; border-radius:16px; padding:15px 17px; min-height:112px; }}
-.metric-label {{ color:{MUTED}; font-size:11px; font-weight:700; letter-spacing:.5px; }}
+.metric-label {{ color:{MUTED}; font-size:13px; font-weight:700; letter-spacing:.5px; }}
 .metric-value {{ font-family:Manrope; font-size:25px; font-weight:800; color:{INK}; margin:6px 0 2px; }}
-.metric-note {{ color:{MUTED}; font-size:11.5px; }}
+.metric-note {{ color:{MUTED}; font-size:13px; }}
 .callout {{ border-left:4px solid {TEAL}; background:#132F3A; padding:12px 15px; border-radius:8px; color:{INK}; font-size:13.5px; margin:6px 0 12px; }}
 .insight {{ background:{CARD}; border:1px solid {LINE}; border-radius:14px; padding:13px 16px; margin-bottom:10px; }}
 .insight b {{ color:{INK}; }} .insight p {{ color:#C7D4E5; font-size:13px; margin:5px 0 4px; }}
-.rule {{ color:{MUTED}; font-size:11px; font-family:monospace; }}
-.pill {{ display:inline-block; border-radius:20px; padding:2px 9px; font-size:10px; font-weight:800; margin-right:6px; }}
-.small-muted {{ color:{MUTED}; font-size:11px; }}
+.rule {{ color:{MUTED}; font-size:12.5px; font-family:monospace; }}
+.pill {{ display:inline-block; border-radius:20px; padding:2px 9px; font-size:12px; font-weight:800; margin-right:6px; }}
+.small-muted {{ color:{MUTED}; font-size:13px; }}
+.stMarkdown h3 {{ font-size:1.2rem; }}
 .win {{ background:linear-gradient(115deg,#132F3A,{CARD}); border:1px solid {TEAL}66; border-radius:16px; padding:16px 19px; margin-bottom:14px; min-height:112px; }}
 .win-money {{ font-family:Manrope; font-size:19px; font-weight:800; color:{TEAL}; }}
 .win-action {{ color:{INK}; font-size:14px; margin:2px 0 6px; }}
@@ -58,22 +61,45 @@ div.stButton > button, .stDownloadButton button {{ border-radius:10px; font-weig
 
 DATA_DIR = Path(__file__).parent / "data"
 LEDGER_FILE, PROFILE_FILE = DATA_DIR / "ledger.csv", DATA_DIR / "profile.json"
-DEFAULT_PROFILE = dict(business="Shree Ganesh Auto Components", industry="Auto components", city="Pune",
-                       revenue_lakh=650.0, monthly_units=42000.0, unit_name="parts", discount_rate=10.0)
+DEFAULT_PROFILE = dict(business="", industry="", city="", revenue_lakh=0.0, monthly_units=0.0,
+                       unit_name="units", discount_rate=10.0)
+DEMO_PROFILE = dict(business="Shree Ganesh Auto Components", industry="Auto components", city="Pune",
+                    revenue_lakh=650.0, monthly_units=42000.0, unit_name="parts", discount_rate=10.0)
 
 
 # ---------------------------------------------------------------- persistence
+def persist_enabled() -> bool:
+    """Save to disk only on a private machine: on a public host every visitor would share one file.
+
+    CARBONWISE_PERSIST=1 or 0 overrides the automatic choice.
+    """
+    flag = os.environ.get("CARBONWISE_PERSIST", "").strip()
+    if flag in ("0", "1"):
+        return flag == "1"
+    url = st.context.url
+    return not url or urlparse(url).hostname in ("localhost", "127.0.0.1", "::1")
+
+
 def save():
+    if not persist_enabled():
+        return
     DATA_DIR.mkdir(exist_ok=True)
     st.session_state.ledger[LEDGER_COLUMNS].to_csv(LEDGER_FILE, index=False)
     PROFILE_FILE.write_text(json.dumps(st.session_state.profile, indent=2))
+
+
+def is_demo(ledger: pd.DataFrame) -> bool:
+    """True when the ledger is exactly the sample data, so nothing of the user's own is in it."""
+    cols = ["period", "factor_key", "quantity"]
+    demo = demo_ledger()
+    return len(ledger) == len(demo) and ledger[cols].astype(str).values.tolist() == demo[cols].astype(str).values.tolist()
 
 
 def init_state():
     if "ledger" in st.session_state:
         return
     led = empty_ledger()
-    if LEDGER_FILE.exists():
+    if persist_enabled() and LEDGER_FILE.exists():
         try:
             led = pd.read_csv(LEDGER_FILE, dtype={"period": str}).reindex(columns=LEDGER_COLUMNS)
             led[["evidence", "factor_source"]] = led[["evidence", "factor_source"]].fillna("")
@@ -81,11 +107,15 @@ def init_state():
             led = empty_ledger()
     st.session_state.ledger = led
     prof = dict(DEFAULT_PROFILE)
-    if PROFILE_FILE.exists():
+    if persist_enabled() and PROFILE_FILE.exists():
         try:
             prof.update(json.loads(PROFILE_FILE.read_text()))
         except Exception:
             pass
+    # Older versions saved the sample company as everyone's profile; don't show it beside real records.
+    sample = all(prof[k] == v for k, v in DEMO_PROFILE.items() if k != "discount_rate")
+    if sample and not is_demo(led):
+        prof.update({**DEFAULT_PROFILE, "discount_rate": prof["discount_rate"]})
     st.session_state.profile = prof
     st.session_state.prices = {k: f.default_price_inr for k, f in FACTORS.items()}
     st.session_state.measures = MEASURES.copy()
@@ -103,8 +133,35 @@ def reset_onboarding():
 def load_demo():
     reset_onboarding()
     st.session_state.ledger = demo_ledger()
+    st.session_state.profile.update(DEMO_PROFILE)
     save()
-    st.rerun()
+
+
+def clear_data():
+    reset_onboarding()
+    st.session_state.ledger = empty_ledger()
+    if st.session_state.profile["business"] == DEMO_PROFILE["business"]:
+        st.session_state.profile.update(DEFAULT_PROFILE)
+    save()
+
+
+def request_demo():
+    """Replace records straight away only if there is nothing of the user's own to lose."""
+    if st.session_state.ledger.empty or is_demo(st.session_state.ledger):
+        load_demo()
+    else:
+        st.session_state.pending = "demo"
+
+
+def request_clear():
+    if not st.session_state.ledger.empty:
+        st.session_state.pending = "clear"
+
+
+def resolve_pending(confirmed: bool):
+    action = st.session_state.pop("pending", None)
+    if confirmed and action:
+        (load_demo if action == "demo" else clear_data)()
 
 
 def add_rows(rows: list[dict]):
@@ -118,7 +175,7 @@ def esc(x) -> str:
 
 
 def header(kicker, title, sub):
-    st.markdown(f'<div class="eyebrow">{kicker}</div><div class="section-title">{title}</div><div class="section-sub">{sub}</div>',
+    st.markdown(f'<div class="eyebrow">{kicker}</div><div class="section-title" role="heading" aria-level="2">{title}</div><div class="section-sub">{sub}</div>',
                 unsafe_allow_html=True)
 
 
@@ -135,8 +192,10 @@ def style(fig, h=330, legend=True):
     return fig
 
 
-def show(fig):
+def show(fig, summary: str):
+    """Draw a chart with a one-line text version, for screen readers and anyone who finds charts hard."""
     st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
+    st.caption(f"Chart summary: {summary}")
 
 
 def inr(v: float) -> str:
@@ -149,6 +208,12 @@ def inr(v: float) -> str:
     if v >= 1e5:
         return f"{sign}₹{v / 1e5:,.2f} L"
     return f"{sign}₹{v:,.0f}"
+
+
+def quote_check(payback_years: float) -> str:
+    if payback_years < 0.5:
+        return "⚠️ Unusually fast payback: an estimate from preset assumptions, so get a quote first."
+    return "Estimate from preset assumptions."
 
 
 LEVEL = {"high": (RED, "PRIORITY"), "medium": (AMBER, "WATCH"), "info": (BLUE, "NOTE")}
@@ -179,14 +244,21 @@ with st.sidebar:
             save()
             st.toast("Profile saved")
     c1, c2 = st.columns(2)
-    if c1.button("Load demo", width="stretch", help="Six months of data for a sample auto-components unit"):
-        load_demo()
-    if c2.button("Clear data", width="stretch"):
-        reset_onboarding()
-        st.session_state.ledger = empty_ledger()
-        save()
-        st.rerun()
-    st.caption("💾 Data auto-saves to the local `data/` folder.")
+    c1.button("Load demo", width="stretch", help="Six months of data for a sample auto-components unit", on_click=request_demo)
+    c2.button("Clear data", width="stretch", on_click=request_clear)
+    st.caption("💾 Data auto-saves to the local `data/` folder." if persist_enabled() else
+               "🔒 Your entries stay in this browser session and are lost on reload. Back them up under 📄 Reports.")
+    with st.expander("❓ Words used here"):
+        st.markdown("""
+- **tCO₂e**: tonnes of carbon dioxide equivalent, the unit for greenhouse gas
+- **Scope 1**: fuel you burn and gas leaks
+- **Scope 2**: electricity you buy
+- **Scope 3**: materials, freight, travel, water and waste
+- **Capex**: money you pay up front
+- **Payback**: time for savings to cover that money
+- **NPV**: lifetime gain in today's money
+- **MACC**: chart of what each tonne cut costs
+""")
 
 # ---------------------------------------------------------------- shared computation
 calc = calculate(st.session_state.ledger)
@@ -196,8 +268,17 @@ insights = generate_insights(calc, S, anoms)
 intens = intensity_metrics(S, P["revenue_lakh"], P["monthly_units"])
 ranked = evaluate_measures(st.session_state.measures, S.annual_qty, st.session_state.prices, P["discount_rate"] / 100)
 
+BUSINESS = P["business"].strip() or "Your business"
+who = " · ".join(esc(x) for x in (P["business"], P["industry"], P["city"]) if x.strip())
 st.markdown(f'<div class="hero"><div class="eyebrow">Climate action, made practical</div><h1>Know your carbon. Cut your costs.</h1>'
-            f'<p>{esc(P["business"])} · {esc(P["industry"])} · {esc(P["city"])}</p></div>', unsafe_allow_html=True)
+            f'<p>{who or "Add your business details under 🏭 Business profile."}</p></div>', unsafe_allow_html=True)
+
+if pending := st.session_state.get("pending"):
+    what = "replace your records with sample data" if pending == "demo" else "delete all your records"
+    st.warning(f"This will {what} ({len(st.session_state.ledger)} saved). It cannot be undone.")
+    y, n = st.columns(2)
+    y.button("Yes, continue", on_click=resolve_pending, args=(True,), width="stretch")
+    n.button("Keep my data", type="primary", on_click=resolve_pending, args=(False,), width="stretch")
 
 
 def empty_state():
@@ -207,37 +288,81 @@ def empty_state():
 FUEL_KEYS = ["diesel_dg", "diesel_vehicle", "petrol_vehicle", "lpg"]
 
 
+# ---------------------------------------------------------------- setup-screen translations
+LANGUAGES = ["English", "हिन्दी"]
+HINDI = {
+    "Welcome": "स्वागत है",
+    "Let's find your carbon footprint": "आइए आपका कार्बन फ़ुटप्रिंट पता करें",
+    "Three short steps. Have your latest electricity bill and fuel records handy.":
+        "तीन छोटे कदम। अपना ताज़ा बिजली बिल और ईंधन का हिसाब पास रखें।",
+    "Electricity bill": "बिजली बिल",
+    "Fuel use": "ईंधन का उपयोग",
+    "Your footprint": "आपका फ़ुटप्रिंट",
+    "STEP": "कदम",
+    "Enter your latest electricity bill": "अपना ताज़ा बिजली बिल भरें",
+    "Add your fuel use": "अपने ईंधन का उपयोग भरें",
+    "Month (YYYY-MM)": "महीना (YYYY-MM)",
+    "How were these numbers obtained?": "ये आँकड़े कहाँ से मिले?",
+    "Metered / invoice": "मीटर / बिल से",
+    "Calculated from records": "रिकॉर्ड से हिसाब लगाया",
+    "Estimated": "अनुमान",
+    "Proxy / spend-based": "खर्च के आधार पर अंदाज़ा",
+    "Grid electricity": "ग्रिड बिजली (यूनिट)",
+    "Diesel – generator set": "डीज़ल – जनरेटर",
+    "Diesel – vehicles/forklifts": "डीज़ल – गाड़ियाँ",
+    "Petrol – vehicles": "पेट्रोल – गाड़ियाँ",
+    "LPG": "एलपीजी",
+    "Evidence reference (bill no., invoice) – optional": "बिल या रसीद नंबर – वैकल्पिक",
+    "Save and continue": "सेव करें और आगे बढ़ें",
+    "See my footprint": "मेरा फ़ुटप्रिंट दिखाएँ",
+    "I don't have this – skip": "मेरे पास नहीं है – छोड़ें",
+    "Month must look like 2026-12.": "महीना 2026-12 जैसा लिखें।",
+    "Enter a quantity, or skip this step.": "मात्रा भरें, या यह कदम छोड़ें।",
+    "There is nothing to show yet – enter at least one fuel quantity, or load the demo.":
+        "अभी दिखाने को कुछ नहीं है – कम से कम एक ईंधन की मात्रा भरें, या डेमो लोड करें।",
+    "Just exploring? Load six months of sample data instead.": "सिर्फ़ देखना चाहते हैं? छह महीने का नमूना डेटा लोड करें।",
+    "Load demo": "डेमो लोड करें",
+}
+
+
+def tr(text: str) -> str:
+    return HINDI.get(text, text) if st.session_state.get("lang") == LANGUAGES[1] else text
+
+
 def onboarding(step: int):
     """First-run walkthrough. Each step saves straight to the ledger, so nothing is lost if the user leaves."""
-    header("Welcome", "Let's find your carbon footprint", "Three short steps. Have your latest electricity bill and fuel records handy.")
-    titles = ["Electricity bill", "Fuel use", "Your footprint"]
+    st.radio("Language / भाषा", LANGUAGES, horizontal=True, key="lang")
+    header(tr("Welcome"), tr("Let's find your carbon footprint"),
+           tr("Three short steps. Have your latest electricity bill and fuel records handy."))
+    titles = [tr("Electricity bill"), tr("Fuel use"), tr("Your footprint")]
     for n, (col, title) in enumerate(zip(st.columns(3), titles), start=1):
         mark = "✅" if n < step else ("👉" if n == step else "○")
-        col.markdown(f'<div class="insight"><div class="small-muted">STEP {n}</div><b>{mark} {title}</b></div>', unsafe_allow_html=True)
+        col.markdown(f'<div class="insight"><div class="small-muted">{tr("STEP")} {n}</div><b>{mark} {title}</b></div>', unsafe_allow_html=True)
 
     this_month = st.session_state.get("onboard_month", date.today().strftime("%Y-%m"))
     with st.form(f"onboard_{step}"):
-        st.markdown("#### Enter your latest electricity bill" if step == 1 else "#### Add your fuel use")
+        st.markdown("### " + tr("Enter your latest electricity bill" if step == 1 else "Add your fuel use"))
         c1, c2 = st.columns([1, 2])
-        period = c1.text_input("Month (YYYY-MM)", this_month, key=f"ob_month_{step}")
-        dq = c2.selectbox("How were these numbers obtained?", list(DATA_QUALITY), index=0, key=f"ob_dq_{step}")
+        period = c1.text_input(tr("Month (YYYY-MM)"), this_month, key=f"ob_month_{step}")
+        dq = c2.selectbox(tr("How were these numbers obtained?"), list(DATA_QUALITY), index=0, key=f"ob_dq_{step}_{st.session_state.lang}",
+                          format_func=(lambda x: HINDI.get(x, x)) if st.session_state.lang == LANGUAGES[1] else str)
         keys = ["grid_electricity"] if step == 1 else FUEL_KEYS
-        vals = {k: col.number_input(f"{FACTORS[k].label} ({FACTORS[k].unit})", min_value=0.0, value=0.0, step=1.0, key=f"ob_{k}")
+        vals = {k: col.number_input(f"{tr(FACTORS[k].label)} ({FACTORS[k].unit})", min_value=0.0, value=0.0, step=1.0, key=f"ob_{k}")
                 for col, k in zip(st.columns(len(keys)), keys)}
-        evidence = st.text_input("Evidence reference (bill no., invoice) – optional", key=f"ob_ev_{step}")
+        evidence = st.text_input(tr("Evidence reference (bill no., invoice) – optional"), key=f"ob_ev_{step}")
         b1, b2 = st.columns(2)
-        go_next = b1.form_submit_button("Save and continue" if step == 1 else "See my footprint", type="primary", width="stretch")
-        skip = b2.form_submit_button("I don't have this – skip", width="stretch")
+        go_next = b1.form_submit_button(tr("Save and continue" if step == 1 else "See my footprint"), type="primary", width="stretch")
+        skip = b2.form_submit_button(tr("I don't have this – skip"), width="stretch")
 
     if go_next or skip:
         p = normalise_period(period)
         rows = [] if skip else [make_row(p, k, v, dq, evidence) for k, v in vals.items() if v > 0]
         if not skip and not p:
-            st.error("Month must look like 2026-12.")
+            st.error(tr("Month must look like 2026-12."))
         elif not skip and not rows:
-            st.warning("Enter a quantity, or skip this step.")
+            st.warning(tr("Enter a quantity, or skip this step."))
         elif step == 2 and not rows and st.session_state.ledger.empty:
-            st.warning("There is nothing to show yet – enter at least one fuel quantity, or load the demo.")
+            st.warning(tr("There is nothing to show yet – enter at least one fuel quantity, or load the demo."))
         else:
             if rows:
                 add_rows(rows)
@@ -246,9 +371,8 @@ def onboarding(step: int):
             st.session_state.onboard_finished = step == 2
             st.rerun()
 
-    st.caption("Just exploring? Load six months of sample data instead.")
-    if st.button("Load demo", key="ob_demo"):
-        load_demo()
+    st.caption(tr("Just exploring? Load six months of sample data instead."))
+    st.button(tr("Load demo"), key="ob_demo", on_click=request_demo)
 
 
 # ================================================================ OVERVIEW
@@ -267,10 +391,10 @@ if page == PAGES[0]:
             payback = (f"{months} month{'s' if months > 1 else ''}" if r.Payback_years < 1
                        else f"{r.Payback_years:.1f} years")
             col.markdown(f'<div class="win"><div class="eyebrow">Quick win</div>'
-                         f'<div class="win-money">You could save {inr(r.Annual_savings_INR)}/year</div>'
+                         f'<div class="win-money">You could save about {inr(r.Annual_savings_INR)}/year</div>'
                          f'<div class="win-action">by doing: <b>{esc(r.Measure)}</b></div>'
                          f'<div class="metric-note">Invest {inr(r.Capex_INR)} · pays back in {payback} · '
-                         f'also cuts {r.Annual_CO2e_t:,.1f} tCO₂e/yr</div></div>', unsafe_allow_html=True)
+                         f'also cuts {r.Annual_CO2e_t:,.1f} tCO₂e/yr</div><div class="metric-note">{quote_check(r.Payback_years)}</div></div>', unsafe_allow_html=True)
         st.caption("Screening estimates from your annualised use and the prices under 💰 Investment optimizer. Get vendor quotes before spending.")
     c = st.columns(4)
     with c[0]:
@@ -287,12 +411,12 @@ if page == PAGES[0]:
     with c[3]:
         metric("DATA QUALITY INDEX", f"{S.dq_index:.0f} / 100", "Emissions-weighted evidence strength")
 
-    st.markdown(f'<div class="callout">{narrative(S, esc(P["business"]), intens).replace("**", "")}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="callout">{narrative(S, esc(BUSINESS), intens).replace("**", "")}</div>', unsafe_allow_html=True)
 
     if st.button("📲 Share Summary", help="A short WhatsApp-ready text for the latest recorded month"):
         st.session_state.show_share = not st.session_state.get("show_share", False)
     if st.session_state.get("show_share"):
-        st.code(share_summary(calc, P["business"], wins), language=None, wrap_lines=True)
+        st.code(share_summary(calc, BUSINESS, wins), language=None, wrap_lines=True)
         st.caption("Use the copy icon at the top right of the box, then paste into WhatsApp.")
 
     a, b = st.columns([1.5, 1])
@@ -300,20 +424,21 @@ if page == PAGES[0]:
         fig = px.bar(S.by_period_scope.assign(t=lambda d: d.emissions_kg / 1000), x="period", y="t", color="scope",
                      color_discrete_map=SCOPE_COLORS, category_orders={"scope": SCOPES},
                      labels={"period": "", "t": "tCO₂e"}, title="Monthly emissions by scope")
-        show(style(fig))
+        months = S.by_period_scope.groupby("period").emissions_kg.sum() / 1000
+        show(style(fig), f"highest month {months.idxmax()} at {months.max():,.1f} t; latest {months.index[-1]} at {months.iloc[-1]:,.1f} t.")
     with b:
         fig = px.pie(S.by_scope, names="scope", values="emissions_kg", hole=.62, color="scope", color_discrete_map=SCOPE_COLORS,
                      title="Scope split")
         fig.update_traces(textinfo="percent+label", hovertemplate="%{label}: %{value:,.0f} kg<extra></extra>")
-        show(style(fig, legend=False))
+        show(style(fig, legend=False), ", ".join(f"{r.scope} {r.emissions_kg / S.total_kg * 100:.0f}%" for r in S.by_scope.itertuples()) + ".")
     a, b = st.columns([1.5, 1])
     with a:
         top = S.by_activity.head(8).assign(t=lambda d: d.emissions_kg / 1000).iloc[::-1]
         fig = px.bar(top, x="t", y="activity", orientation="h", labels={"t": "tCO₂e", "activity": ""}, title="Biggest sources")
         fig.update_traces(marker_color=TEAL, text=top.t.map(lambda v: f"{v:,.1f} t"), textposition="outside")
-        show(style(fig, legend=False))
+        show(style(fig, legend=False), "; ".join(f"{r.activity} {r.t:,.1f} t" for r in top.iloc[::-1].head(3).itertuples()) + ".")
     with b:
-        st.markdown("#### What to do next")
+        st.markdown("### What to do next")
         for i in insights[:2]:
             insight_card(i)
         best = ranked[ranked.Applicable].head(1)
@@ -321,7 +446,7 @@ if page == PAGES[0]:
             r = best.iloc[0]
             st.markdown(f'<div class="insight"><span class="pill" style="background:{TEAL}22;color:{TEAL}">TOP INVESTMENT</span>'
                         f'<b>{esc(r.Measure)}</b><p>Cuts ≈ {r.Annual_CO2e_t:,.1f} tCO₂e/yr and saves ≈ {inr(r.Annual_savings_INR)}/yr; '
-                        f'pays back in {r.Payback_years:.1f} years.</p></div>', unsafe_allow_html=True)
+                        f'pays back in {r.Payback_years:.1f} years. {quote_check(r.Payback_years)}</p></div>', unsafe_allow_html=True)
 
 # ================================================================ ADD DATA
 elif page == PAGES[1]:
@@ -432,16 +557,16 @@ elif page == PAGES[2]:
     if calc.empty:
         empty_state()
         st.stop()
-    st.markdown(f'<div class="callout">{narrative(S, esc(P["business"]), intens).replace("**", "")}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="callout">{narrative(S, esc(BUSINESS), intens).replace("**", "")}</div>', unsafe_allow_html=True)
     a, b = st.columns([1, 1])
     with a:
-        st.markdown("#### Findings")
+        st.markdown("### Findings")
         for i in insights:
             insight_card(i)
         if not insights:
             st.success("No issues flagged by the current rules.")
     with b:
-        st.markdown("#### Pareto: which few sources matter most")
+        st.markdown("### Pareto: which few sources matter most")
         par = S.by_activity.copy()
         par["cum"] = par.emissions_kg.cumsum() / S.total_kg * 100
         fig = go.Figure()
@@ -449,11 +574,11 @@ elif page == PAGES[2]:
         fig.add_scatter(x=par.activity, y=par.cum, name="Cumulative %", yaxis="y2", mode="lines+markers", line=dict(color=AMBER, width=3))
         fig.add_hline(y=80, yref="y2", line_dash="dot", line_color=GREY)
         fig.update_layout(yaxis=dict(title="tCO₂e"), yaxis2=dict(title="Cumulative %", overlaying="y", side="right", range=[0, 105], showgrid=False))
-        show(style(fig, 380))
+        show(style(fig, 380), f"the largest source is {par.activity.iloc[0]} at {par.cum.iloc[0]:.0f}% of the total.")
         n80 = int((par.cum < 80).sum()) + 1
         st.caption(f"{n80} of {len(par)} sources make up 80% of your footprint – focus there.")
 
-    st.markdown("#### Anomaly detection")
+    st.markdown("### Anomaly detection")
     if anoms.empty:
         st.caption("No unusual months detected (needs ≥ 4 months per source; robust z-score threshold |z| ≥ 3).")
     else:
@@ -464,7 +589,8 @@ elif page == PAGES[2]:
         fig.update_traces(line_color=TEAL)
         fig.add_hline(y=flagged.expected.iloc[0], line_dash="dot", line_color=GREY, annotation_text="typical (median)")
         fig.add_scatter(x=flagged.period, y=flagged.quantity, mode="markers", marker=dict(size=16, color=RED, symbol="x"), name="Anomaly")
-        show(style(fig, 300))
+        show(style(fig, 300), "unusual months: " + ", ".join(f"{r.period} ({r.quantity:,.0f})" for r in flagged.itertuples())
+             + f"; typical {flagged.expected.iloc[0]:,.0f}.")
         st.dataframe(anoms.round(1), hide_index=True, width="stretch")
 
 # ================================================================ INVESTMENT OPTIMIZER
@@ -500,8 +626,10 @@ elif page == PAGES[3]:
         st.warning("None of the measures apply to the sources in your ledger.")
         st.stop()
 
-    st.markdown("#### Ranked opportunities")
+    st.markdown("### Ranked opportunities")
+    st.caption("All figures are screening estimates from preset % reductions and costs. 'Verify first' marks a payback under 6 months.")
     tbl = app_[["Measure", "Capex_INR", "Annual_savings_INR", "Annual_CO2e_t", "Payback_years", "NPV_INR", "Abatement_cost_INR_per_t", "Score", "Finance_hint"]].copy()
+    tbl.insert(1, "Check", ["Verify first" if y < 0.5 else "Estimate" for y in tbl.Payback_years])
     tbl["Payback_years"] = tbl.Payback_years.replace(math.inf, None)
     st.dataframe(tbl, hide_index=True, width="stretch", column_config={
         "Capex_INR": st.column_config.NumberColumn("Capex", format="₹%,.0f"),
@@ -515,7 +643,7 @@ elif page == PAGES[3]:
 
     a, b = st.columns([1.3, 1])
     with a:
-        st.markdown("#### Marginal abatement cost curve (MACC)")
+        st.markdown("### Marginal abatement cost curve (MACC)")
         mac = app_[app_.Annual_CO2e_t > 0].sort_values("Abatement_cost_INR_per_t").copy()
         mac["x1"] = mac.Annual_CO2e_t.cumsum()
         mac["x0"] = mac.x1 - mac.Annual_CO2e_t
@@ -525,10 +653,11 @@ elif page == PAGES[3]:
                         marker_color=TEAL if r.Abatement_cost_INR_per_t < 0 else RED,
                         hovertemplate=f"<b>{esc(r.Measure)}</b><br>{r.Annual_CO2e_t:.1f} tCO₂e/yr<br>₹{r.Abatement_cost_INR_per_t:,.0f} per t<extra></extra>")
         fig.update_layout(xaxis_title="Cumulative tCO₂e cut per year", yaxis_title="₹ per tCO₂e (negative = profit)", bargap=0)
-        show(style(fig, 380, legend=False))
+        show(style(fig, 380, legend=False), f"{int((mac.Abatement_cost_INR_per_t < 0).sum())} of {len(mac)} measures save money over their life; "
+             + (f"the best per tonne is {mac.Measure.iloc[0]}." if len(mac) else "none cut emissions."))
         st.caption("Each bar is one measure: width = tonnes saved per year, height = lifetime cost per tonne. Bars below zero pay for themselves.")
     with b:
-        st.markdown("#### Budget-constrained portfolio")
+        st.markdown("### Budget-constrained portfolio")
         budget = st.slider("Capex budget (₹ lakh)", 1, 50, 10) * 1e5
         obj = st.radio("Optimise for", ["Max carbon cut", "Max financial return (NPV)"], horizontal=True)
         maxpb = st.slider("Maximum acceptable payback (years)", 1, 10, 5)
@@ -578,9 +707,9 @@ elif page == PAGES[4]:
                                      decreasing=dict(marker_color=TEAL), totals=dict(marker_color=BLUE), increasing=dict(marker_color=RED),
                                      connector=dict(line=dict(color=LINE))))
         fig.update_layout(yaxis_title="tCO₂e / year", title="Where the reduction comes from")
-        show(style(fig, 330, legend=False))
+        show(style(fig, 330, legend=False), f"from {total_base:,.0f} t a year down to {after:,.0f} t.")
 
-    st.markdown("#### 5-year pathway vs. target")
+    st.markdown("### 5-year pathway vs. target")
     t1, t2 = st.columns([1, 3])
     target_pct = t1.slider("Target: cut absolute emissions by (%)", 0, 80, 30, 5)
     years = t1.slider("…within (years)", 2, 10, 5)
@@ -594,7 +723,7 @@ elif page == PAGES[4]:
     fig.add_scatter(x=yrs, y=bau, name="Business as usual", line=dict(color=GREY, dash="dot"))
     fig.add_scatter(x=yrs, y=scen, name="With your levers", line=dict(color=TEAL, width=3), fill="tonexty", fillcolor="rgba(54,214,197,.10)")
     fig.add_scatter(x=yrs, y=target, name=f"Target (-{target_pct}%)", line=dict(color=AMBER, dash="dash"))
-    show(style(fig, 330))
+    show(style(fig, 330), f"in {yrs[-1]}: {bau[-1]:,.0f} t with no action, {scen[-1]:,.0f} t with your levers, target {target[-1]:,.0f} t.")
     gap = scen[-1] - target[-1]
     with t2:
         pass
@@ -626,7 +755,7 @@ elif page == PAGES[5]:
         fig = px.bar(dq, x="data_quality", y="emissions_kg", labels={"data_quality": "", "emissions_kg": "kg CO₂e"},
                      title="Emissions by evidence type", category_orders={"data_quality": list(DATA_QUALITY)},
                      color="data_quality", color_discrete_sequence=[TEAL, BLUE, AMBER, RED])
-        show(style(fig, legend=False))
+        show(style(fig, legend=False), "; ".join(f"{r.data_quality} {r.emissions_kg / S.total_kg * 100:.0f}%" for r in dq.itertuples()) + ".")
     with b:
         u = calc.groupby("activity", as_index=False).uncertainty_kg.apply(lambda x: (x ** 2).sum())
         u["share"] = u.uncertainty_kg / u.uncertainty_kg.sum() * 100
@@ -634,8 +763,8 @@ elif page == PAGES[5]:
         fig = px.bar(u, x="share", y="activity", orientation="h", labels={"share": "% of total uncertainty", "activity": ""},
                      title="Fix these first: biggest sources of uncertainty")
         fig.update_traces(marker_color=AMBER)
-        show(style(fig, legend=False))
-    st.markdown("#### Completeness checklist")
+        show(style(fig, legend=False), f"{u.activity.iloc[-1]} causes {u.share.iloc[-1]:.0f}% of the uncertainty.")
+    st.markdown("### Completeness checklist")
     checks = [
         ("At least 3 months of data", S.months >= 3),
         ("12 months of data (needed for an annual inventory)", S.months >= 12),
@@ -662,7 +791,7 @@ elif page == PAGES[6]:
         st.markdown("**📄 PDF management report**")
         st.caption("Footprint, range, scope split, findings, investment plan, factor sources.")
         if st.button("Generate PDF", type="primary"):
-            st.session_state.pdf = build_pdf(S, calc, P["business"], P["industry"], narrative(S, P["business"], intens), insights, ranked, port)
+            st.session_state.pdf = build_pdf(S, calc, BUSINESS, P["industry"] or "Industry not set", narrative(S, BUSINESS, intens), insights, ranked, port)
         if "pdf" in st.session_state:
             st.download_button("⬇️ Download PDF", st.session_state.pdf, f"CarbonWise_Report_{date.today()}.pdf", "application/pdf")
     with c2:
@@ -685,8 +814,8 @@ elif page == PAGES[6]:
                 st.rerun()
             except Exception as ex:
                 st.error(f"Invalid backup file: {ex}")
-    st.markdown("#### Preview")
-    st.markdown(narrative(S, P["business"], intens))
+    st.markdown("### Preview")
+    st.markdown(narrative(S, BUSINESS, intens))
 
 # ================================================================ METHODOLOGY
 elif page == PAGES[7]:
@@ -712,7 +841,7 @@ combination within the budget and combines overlapping measures multiplicatively
 **What this is *not*.** Not an audited GHG inventory, BRSR filing, or CBAM declaration. "AI" in this product means transparent
 rule-based analysis and statistical anomaly detection – there is no trained black-box model.
 """)
-    st.markdown("#### Emission factor library")
+    st.markdown("### Emission factor library")
     st.dataframe(pd.DataFrame([dict(Source=f.label, Scope=f.scope, Unit=f.unit, **{"kg CO₂e / unit": f.kg_co2e_per_unit},
                                     **{"± %": f.factor_uncertainty_pct}, Reference=f.source, Note=f.note) for f in FACTORS.values()]),
                  hide_index=True, width="stretch")

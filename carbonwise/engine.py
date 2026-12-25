@@ -444,7 +444,7 @@ def share_summary(calc: pd.DataFrame, business: str, wins: pd.DataFrame) -> str:
     parts.append(f"DQ: {s.dq_index:.0f}/100")
     if not wins.empty:
         w = wins.iloc[0]
-        parts.append(f"Top saving: {w.Measure} — save {_short_inr(w.Annual_savings_INR)}/yr")
+        parts.append(f"Top saving: {w.Measure} — save {_short_inr(w.Annual_savings_INR)}/yr (estimate)")
     return ". ".join(parts) + "."
 
 

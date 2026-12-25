@@ -1,3 +1,4 @@
+import json
 import shutil
 from pathlib import Path
 
@@ -51,4 +52,50 @@ def test_demo_then_clear_restarts_onboarding(app):
     click(app, "📲 Share Summary")
     assert "Top saving:" in app.code[0].value
     click(app, "Clear data")
+    click(app, "Yes, continue")
     assert "Enter your latest electricity bill" in page_text(app)
+
+
+def test_new_user_never_sees_the_sample_company(app):
+    app.number_input(key="ob_grid_electricity").set_value(1000.0)
+    click(app, "Save and continue")
+    click(app, "I don't have this – skip")
+    assert "footprint at a glance" in page_text(app)
+    assert "Shree Ganesh" not in page_text(app) and "per ₹ lakh" not in page_text(app)
+
+
+def test_clear_and_demo_ask_before_replacing_own_records(app):
+    app.number_input(key="ob_grid_electricity").set_value(1000.0)
+    click(app, "Save and continue")
+    for action in ("Clear data", "Load demo"):
+        click(app, action)
+        assert len(app.session_state.ledger) == 1 and app.warning
+        click(app, "Keep my data")
+        assert len(app.session_state.ledger) == 1
+    click(app, "Clear data")
+    click(app, "Yes, continue")
+    assert app.session_state.ledger.empty
+
+
+def test_persist_can_be_switched_off(app, monkeypatch, tmp_path):
+    monkeypatch.setenv("CARBONWISE_PERSIST", "0")
+    click(app, "Load demo")
+    assert not (tmp_path / "data").exists()
+
+
+def test_setup_screen_in_hindi(app):
+    app.radio(key="lang").set_value("हिन्दी").run()
+    assert "अपना ताज़ा बिजली बिल भरें" in page_text(app)
+    app.number_input(key="ob_grid_electricity").set_value(1000.0)
+    click(app, "सेव करें और आगे बढ़ें")
+    assert "अपने ईंधन का उपयोग भरें" in page_text(app)
+
+
+def test_sample_profile_saved_by_an_older_version_is_dropped(tmp_path):
+    shutil.copy(APP, tmp_path / "app.py")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "profile.json").write_text(json.dumps(dict(
+        business="Shree Ganesh Auto Components", industry="Auto components", city="Pune",
+        revenue_lakh=650.0, monthly_units=42000.0, unit_name="parts", discount_rate=12.0)))
+    at = AppTest.from_file(str(tmp_path / "app.py"), default_timeout=60).run()
+    assert at.session_state.profile["business"] == "" and at.session_state.profile["discount_rate"] == 12.0

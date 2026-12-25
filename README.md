@@ -190,7 +190,7 @@ docker run --rm -p 8501:8501 -v "$(pwd)/data:/app/data" carbonwise-ai
 docker run --rm carbonwise-ai python -m pytest -v
 ```
 
-Your entries are saved locally to `data/ledger.csv` and `data/profile.json` (git-ignored). There are no user accounts, so run it as a single-user tool.
+When opened on `localhost`, your entries are saved to `data/ledger.csv` and `data/profile.json` (git-ignored). On any other address they stay in the browser session only, so visitors to a public demo cannot see each other's data. Set `CARBONWISE_PERSIST=1` to save to disk anyway (single-user use), or `0` to never save. The first-run setup screens are available in English and Hindi.
 
 ---
 
@@ -246,7 +246,6 @@ sample_data/
 .github/workflows/ci.yml                GitHub Actions CI/CD (lint, multi-version pytest + coverage, smoke, Docker)
 docs/screenshots/                       Demo screenshots for all 8 Streamlit pages
 .streamlit/config.toml                  Dark theme & upload size configuration
-REVIEW.md                               Review of the original prototype and what changed
 data/                                   Auto-saved workspace (created at runtime, git-ignored)
 ```
 
@@ -263,7 +262,7 @@ python -m pytest -v --cov=carbonwise --cov-report=term-missing
 GitHub Actions (`.github/workflows/ci.yml`) runs automatically on pushes to `main` and on all pull requests:
 
 1. **Lint & syntax check** – `python -m compileall` and `ruff` critical checks (`E9,F63,F7,F82`) across `app.py`, `carbonwise/`, and `tests/`.
-2. **Test matrix & coverage** – `pytest` across Python `3.11`, `3.12`, and `3.13` (`32` tests, `97%` coverage on `carbonwise`) with `coverage.xml` artifact upload.
+2. **Test matrix & coverage** – `pytest` across Python `3.11`, `3.12`, and `3.13` (`37` tests, `97%` coverage on `carbonwise`) with `coverage.xml` artifact upload.
 3. **End-to-end PDF & app smoke check** – Verifies ReportLab PDF synthesis on `demo_ledger()`.
 4. **Docker build, in-container tests & healthcheck** – Builds `Dockerfile`, runs `pytest` inside the container, and verifies `GET /_stcore/health` returns `200 OK`.
 
