@@ -19,7 +19,8 @@ import streamlit as st
 
 from carbonwise.engine import (LEDGER_COLUMNS, MEASURES, SCOPES, calculate, demo_ledger, detect_anomalies,
                                empty_ledger, evaluate_measures, generate_insights, intensity_metrics, make_row,
-                               narrative, normalise_period, optimise_portfolio, quick_wins, share_summary, summarise, validate_import)
+                               narrative, normalise_period, optimise_portfolio, quick_wins, share_summary, source_variance, summarise,
+                               validate_import)
 from carbonwise.factors import CUSTOM_KEY, DATA_QUALITY, DEFAULT_DQ, FACTORS, factor_label
 from carbonwise.report import build_pdf
 
@@ -401,7 +402,7 @@ if page == PAGES[0]:
         metric("FOOTPRINT (RECORDED PERIOD)", f"{S.total_t:,.1f} tCO₂e", f"Likely range {S.low_t:,.1f}–{S.high_t:,.1f} t · {S.months} months")
     with c[1]:
         metric("ANNUALISED", f"{S.annualised_t:,.0f} t / yr",
-               f"Last month {'+' if (S.mom_change_pct or 0) >= 0 else ''}{S.mom_change_pct or 0:.1f}% vs previous" if S.mom_change_pct is not None else "Need 2+ months for trend")
+               f"Last month {'+' if (S.mom_change_pct or 0) >= 0 else ''}{S.mom_change_pct or 0:.1f}% vs previous" if S.mom_change_pct is not None else "Need two consecutive months for trend")
     with c[2]:
         if "per_unit" in intens:
             metric("CARBON INTENSITY", f"{intens['per_unit'] * 1000:,.0f} g / {esc(P['unit_name'][:-1] if P['unit_name'].endswith('s') else P['unit_name'])}",
@@ -430,7 +431,7 @@ if page == PAGES[0]:
         fig = px.pie(S.by_scope, names="scope", values="emissions_kg", hole=.62, color="scope", color_discrete_map=SCOPE_COLORS,
                      title="Scope split")
         fig.update_traces(textinfo="percent+label", hovertemplate="%{label}: %{value:,.0f} kg<extra></extra>")
-        show(style(fig, legend=False), ", ".join(f"{r.scope} {r.emissions_kg / S.total_kg * 100:.0f}%" for r in S.by_scope.itertuples()) + ".")
+        show(style(fig, legend=False), ", ".join(f"{r.scope} {r.emissions_kg / (S.total_kg or 1) * 100:.0f}%" for r in S.by_scope.itertuples()) + ".")
     a, b = st.columns([1.5, 1])
     with a:
         top = S.by_activity.head(8).assign(t=lambda d: d.emissions_kg / 1000).iloc[::-1]
@@ -545,7 +546,9 @@ elif page == PAGES[1]:
                                                    "quantity": st.column_config.NumberColumn("quantity", min_value=0)})
             c1, c2 = st.columns([1, 4])
             if c1.button("Save changes", type="primary"):
-                st.session_state.ledger = edited.dropna(subset=["period"]).reset_index(drop=True)
+                edited = edited.dropna(subset=["period"]).reset_index(drop=True)
+                edited["period"] = edited.period.map(lambda v: normalise_period(v) or v)
+                st.session_state.ledger = edited
                 save()
                 st.rerun()
             c2.download_button("⬇️ Download ledger CSV", calc.to_csv(index=False).encode(), "carbonwise_ledger.csv", "text/csv")
@@ -655,14 +658,14 @@ elif page == PAGES[3]:
         fig.update_layout(xaxis_title="Cumulative tCO₂e cut per year", yaxis_title="₹ per tCO₂e (negative = profit)", bargap=0)
         show(style(fig, 380, legend=False), f"{int((mac.Abatement_cost_INR_per_t < 0).sum())} of {len(mac)} measures save money over their life; "
              + (f"the best per tonne is {mac.Measure.iloc[0]}." if len(mac) else "none cut emissions."))
-        st.caption("Each bar is one measure: width = tonnes saved per year, height = lifetime cost per tonne. Bars below zero pay for themselves.")
+        st.caption("Each bar is one measure: width = tonnes saved per year, height = levelised cost per tonne. Bars below zero pay for themselves.")
     with b:
         st.markdown("### Budget-constrained portfolio")
         budget = st.slider("Capex budget (₹ lakh)", 1, 50, 10) * 1e5
         obj = st.radio("Optimise for", ["Max carbon cut", "Max financial return (NPV)"], horizontal=True)
         maxpb = st.slider("Maximum acceptable payback (years)", 1, 10, 5)
         port = optimise_portfolio(ranked, S.annual_qty, budget, "co2" if obj.startswith("Max carbon") else "npv", maxpb)
-        st.session_state.portfolio = port
+        st.session_state.portfolio_args = (budget, "co2" if obj.startswith("Max carbon") else "npv", maxpb)
         if port["selected"]:
             k1, k2 = st.columns(2)
             with k1:
@@ -744,7 +747,7 @@ elif page == PAGES[5]:
     with c[0]:
         metric("DATA QUALITY INDEX", f"{S.dq_index:.0f}/100", "Emissions-weighted")
     with c[1]:
-        metric("UNCERTAINTY", f"± {S.uncertainty_kg / S.total_kg * 100:.1f}%", f"± {S.uncertainty_kg / 1000:,.1f} tCO₂e")
+        metric("UNCERTAINTY", f"± {S.uncertainty_kg / (S.total_kg or 1) * 100:.1f}%", f"± {S.uncertainty_kg / 1000:,.1f} tCO₂e")
     with c[2]:
         metric("RECORDS WITHOUT EVIDENCE", f"{no_ev}", f"of {len(calc)} records")
     with c[3]:
@@ -755,10 +758,10 @@ elif page == PAGES[5]:
         fig = px.bar(dq, x="data_quality", y="emissions_kg", labels={"data_quality": "", "emissions_kg": "kg CO₂e"},
                      title="Emissions by evidence type", category_orders={"data_quality": list(DATA_QUALITY)},
                      color="data_quality", color_discrete_sequence=[TEAL, BLUE, AMBER, RED])
-        show(style(fig, legend=False), "; ".join(f"{r.data_quality} {r.emissions_kg / S.total_kg * 100:.0f}%" for r in dq.itertuples()) + ".")
+        show(style(fig, legend=False), "; ".join(f"{r.data_quality} {r.emissions_kg / (S.total_kg or 1) * 100:.0f}%" for r in dq.itertuples()) + ".")
     with b:
-        u = calc.groupby("activity", as_index=False).uncertainty_kg.apply(lambda x: (x ** 2).sum())
-        u["share"] = u.uncertainty_kg / u.uncertainty_kg.sum() * 100
+        u = source_variance(calc).groupby("activity", as_index=False).variance.sum()
+        u["share"] = u.variance / (u.variance.sum() or 1) * 100
         u = u.sort_values("share").tail(6)
         fig = px.bar(u, x="share", y="activity", orientation="h", labels={"share": "% of total uncertainty", "activity": ""},
                      title="Fix these first: biggest sources of uncertainty")
@@ -785,7 +788,8 @@ elif page == PAGES[6]:
     if calc.empty:
         empty_state()
         st.stop()
-    port = st.session_state.get("portfolio") or optimise_portfolio(ranked, S.annual_qty, 10e5, "co2", 5)
+    # Recomputed from today's records, using the budget and limits last chosen on the optimizer page.
+    port = optimise_portfolio(ranked, S.annual_qty, *st.session_state.get("portfolio_args", (10e5, "co2", 5)))
     c1, c2, c3 = st.columns(3)
     with c1:
         st.markdown("**📄 PDF management report**")
@@ -828,15 +832,18 @@ elif page == PAGES[7]:
 water supply and landfill waste (screening only).
 
 **Uncertainty.** Each record combines the factor's uncertainty with the activity-data quality tier
-(metered ±5%, calculated ±15%, estimated ±30%, proxy ±50%) as √(a² + b²). Records are combined in quadrature assuming independent errors.
+(metered ±5%, calculated ±15%, estimated ±30%, proxy ±50%) as √(a² + b²). In totals, activity-data errors are independent
+from record to record, but a factor error is shared by every record using that factor, so it applies to the source's summed
+emissions. Different sources are then combined in quadrature.
 
 **Data-quality index.** Emissions-weighted average of tier scores (metered = 100, calculated = 75, estimated = 45, proxy = 20).
 
-**Anomalies.** Robust z-score per source: z = 0.6745 × (x − median) / MAD; flagged at |z| ≥ 3 and ≥ 20% from the median, with ≥ 4 months of data.
+**Anomalies.** Robust z-score per source: z = 0.6745 × (x − median) / MAD; flagged at |z| ≥ 3 and ≥ 20% from the median, with ≥ 4 months of data. If MAD is 0, z = (x − median) / (1.2533 × mean absolute deviation).
 
 **Investment maths.** Carbon cut = annualised quantity × reduction × factor. Net saving = reduced quantity × your price − added O&M.
-NPV at your discount rate over the measure's life; abatement cost = −NPV ÷ lifetime tCO₂e. The portfolio optimizer tests every
-combination within the budget and combines overlapping measures multiplicatively.
+NPV at your discount rate over the measure's life; abatement cost = −NPV ÷ (annual tCO₂e × the same annuity factor), a
+levelised ₹ per tonne. The portfolio optimizer tests every combination within the budget, combines overlapping percentage
+measures multiplicatively, then takes fixed-output measures such as solar off what is left.
 
 **What this is *not*.** Not an audited GHG inventory, BRSR filing, or CBAM declaration. "AI" in this product means transparent
 rule-based analysis and statistical anomaly detection – there is no trained black-box model.

@@ -15,6 +15,8 @@ LEDGER_COLUMNS = ["period", "factor_key", "activity", "scope", "quantity", "unit
                   "factor", "factor_source", "data_quality", "evidence"]
 SCOPES = ["Scope 1", "Scope 2", "Scope 3"]
 CUSTOM_FACTOR_UNCERTAINTY = 40.0
+MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july",
+               "august", "september", "october", "november", "december"]
 
 
 def empty_ledger() -> pd.DataFrame:
@@ -40,17 +42,33 @@ def make_row(period: str, factor_key: str, quantity: float, data_quality: str = 
 
 
 def normalise_period(value) -> str | None:
-    """Accept 2026-07, 2026/7, Jul-2026, July 2026, 2026-07-15 ... -> 'YYYY-MM'."""
+    """Accept 2026-07, 2026/7, Jul-26, July 2026, 07/2026, 2026-07-05, 05-07-2026 (day first) -> 'YYYY-MM'."""
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return None
     s = str(value).strip()
-    m = re.fullmatch(r"(\d{4})[-/.](\d{1,2})", s)
-    if m and 1 <= int(m.group(2)) <= 12:
-        return f"{int(m.group(1)):04d}-{int(m.group(2)):02d}"
+
+    def ym(year: int, month: int) -> str | None:
+        return f"{year:04d}-{month:02d}" if 1990 <= year <= 2100 and 1 <= month <= 12 else None
+
+    # Year-first dates are unambiguous; never let day-first parsing swap their month and day.
+    if m := re.fullmatch(r"(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[ T].*)?", s):
+        if m.group(3) and not 1 <= int(m.group(3)) <= 31:
+            return None
+        return ym(int(m.group(1)), int(m.group(2)))
+    if m := re.fullmatch(r"(\d{1,2})[-/.](\d{4})", s):
+        return ym(int(m.group(2)), int(m.group(1)))
+    # Month name + year: "Jul-26" means July 2026, not day 26 or year 1.
+    if m := re.fullmatch(r"([A-Za-z]{3,9})\.?[\s\-/']*(\d{4}|\d{2})", s):
+        name = m.group(1).lower()
+        for n, full in enumerate(MONTH_NAMES, start=1):
+            if full.startswith(name) or (name == "sept" and n == 9):
+                year = int(m.group(2))
+                return ym(year + 2000 if year < 100 else year, n)
+        return None
     try:
         ts = pd.to_datetime(s, dayfirst=True)
-        return ts.strftime("%Y-%m")
-    except (ValueError, TypeError):
+        return ym(ts.year, ts.month)
+    except (ValueError, TypeError, OverflowError):
         return None
 
 
@@ -162,14 +180,39 @@ class Summary:
         return (self.total_kg + self.uncertainty_kg) / 1000
 
 
+def _follows(previous: str, latest: str) -> bool:
+    """True when `previous` is the calendar month right before `latest`."""
+    try:
+        return str(pd.Period(latest, freq="M") - 1) == str(previous)
+    except ValueError:
+        return False
+
+
+def source_variance(calc: pd.DataFrame) -> pd.DataFrame:
+    """Uncertainty variance (kg²) of each emission source.
+
+    An emission-factor error is the same on every row that uses that factor, so it applies to the
+    source's summed emissions. Activity-data errors are independent from row to row.
+    """
+    rows = []
+    custom = calc.factor_key == CUSTOM_KEY
+    keys = [calc.factor_key, calc.activity.where(custom, ""), calc.factor.where(custom, 0.0)]
+    for (key, _, _), g in calc.groupby(keys, sort=False, dropna=False):
+        f_pct = FACTORS[key].factor_uncertainty_pct if key in FACTORS else CUSTOM_FACTOR_UNCERTAINTY
+        d_pct = g.data_quality.map(lambda d: DATA_QUALITY[d]["uncertainty_pct"]).astype(float)
+        variance = (g.emissions_kg.sum() * f_pct / 100) ** 2 + ((g.emissions_kg * d_pct / 100) ** 2).sum()
+        rows.append(dict(activity=g.activity.iloc[0], variance=float(variance)))
+    return pd.DataFrame(rows, columns=["activity", "variance"])
+
+
 def summarise(calc: pd.DataFrame) -> Summary:
     if calc.empty:
         e = pd.DataFrame
         return Summary(0, 0, 0, 0, e(columns=["scope", "emissions_kg"]), e(columns=["activity", "factor_key", "emissions_kg"]),
                        e(columns=["period", "emissions_kg"]), e(columns=["period", "scope", "emissions_kg"]), 0, None, None, {})
     total = float(calc.emissions_kg.sum())
-    # Independent-error assumption: combine absolute uncertainties in quadrature.
-    unc = float(np.sqrt((calc.uncertainty_kg ** 2).sum()))
+    # Different sources are independent: combine them in quadrature.
+    unc = float(np.sqrt(source_variance(calc).variance.sum()))
     months = int(calc.period.nunique())
     by_scope = (calc.groupby("scope", as_index=False).emissions_kg.sum()
                 .set_index("scope").reindex(SCOPES, fill_value=0).reset_index())
@@ -179,7 +222,7 @@ def summarise(calc: pd.DataFrame) -> Summary:
     by_ps = calc.groupby(["period", "scope"], as_index=False).emissions_kg.sum()
     dq = float((calc.dq_score * calc.emissions_kg).sum() / total * 100) if total > 0 else float(calc.dq_score.mean() * 100)
     mom = None
-    if len(by_period) >= 2:
+    if len(by_period) >= 2 and _follows(by_period.period.iloc[-2], by_period.period.iloc[-1]):
         prev, last = by_period.emissions_kg.iloc[-2], by_period.emissions_kg.iloc[-1]
         mom = float((last - prev) / prev * 100) if prev else None
     annual_qty = (calc.groupby("factor_key").quantity.sum() / max(months, 1) * 12).to_dict()
@@ -201,10 +244,12 @@ def detect_anomalies(calc: pd.DataFrame, threshold: float = 3.0, min_dev_pct: fl
             continue
         med = float(s.median())
         mad = float((s - med).abs().median())
-        if mad == 0 or med == 0:
+        mean_ad = float((s - med).abs().mean())
+        if med == 0 or mean_ad == 0:
             continue
         for period, q in s.items():
-            z = 0.6745 * (q - med) / mad
+            # MAD is 0 when most months are identical; Iglewicz & Hoaglin then use the mean deviation.
+            z = 0.6745 * (q - med) / mad if mad > 0 else (q - med) / (1.253314 * mean_ad)
             if abs(z) >= threshold and abs(q - med) / med * 100 >= min_dev_pct:
                 found.append(dict(period=period, activity=activity, quantity=q, unit=unit, expected=med,
                                   deviation_pct=(q - med) / med * 100, robust_z=z))
@@ -241,7 +286,7 @@ def generate_insights(calc: pd.DataFrame, s: Summary, anomalies: pd.DataFrame) -
     fug = share(["r32", "r410a"])
     if fug > 0:
         out.append(dict(level="medium", title=f"Refrigerant leaks add {fug:.1f}% to your footprint",
-                        detail="Each kg of R-410A leaked ≈ 2.1 tCO₂e. A leak-check AMC and better brazing is usually the cheapest tonne you can cut.",
+                        detail=f"Each kg of R-410A leaked ≈ {FACTORS['r410a'].kg_co2e_per_unit / 1000:.1f} tCO₂e. A leak-check AMC and better brazing is usually the cheapest tonne you can cut.",
                         rule="Any refrigerant top-up recorded"))
     s3_cats = calc[calc.scope == "Scope 3"].factor_key.nunique()
     if s3_cats < 2:
@@ -333,18 +378,22 @@ def evaluate_measures(measures: pd.DataFrame, annual_qty: dict, prices: dict, di
             frac = min(max(float(m.Value), 0.0), 100.0) / 100
         reduced = {t: q * frac for t, q in base.items()}
         co2_t = sum(q * FACTORS[t].kg_co2e_per_unit for t, q in reduced.items() if t in FACTORS) / 1000
-        gross = sum(q * float(prices.get(t, FACTORS[t].default_price_inr if t in FACTORS else 0)) for t, q in reduced.items())
+        unit_prices = {t: float(prices.get(t, FACTORS[t].default_price_inr if t in FACTORS else 0)) for t in targets}
+        gross = sum(q * unit_prices[t] for t, q in reduced.items())
         net = gross - float(m.OandM_INR)
         capex = float(m.Capex_INR)
         life = float(m.Life_years)
         payback = capex / net if net > 0 else math.inf
-        npv = -capex + net * _annuity(discount_rate, life)
+        annuity = _annuity(discount_rate, life)
+        npv = -capex + net * annuity
         lifetime_t = co2_t * life
-        mac = -npv / lifetime_t if lifetime_t > 0 else math.nan  # ₹ per tCO2e; negative = saves money
+        # Levelised ₹ per tCO2e (negative = saves money): money and tonnes are discounted alike.
+        mac = -npv / (co2_t * annuity) if co2_t > 0 and annuity > 0 else math.nan
         rows.append(dict(Measure=m.Measure, Targets=m.Targets, Applicable=base_total > 0, Reduction_frac=frac,
                          Capex_INR=capex, Annual_savings_INR=net, Annual_CO2e_t=co2_t, Payback_years=payback,
                          NPV_INR=npv, Abatement_cost_INR_per_t=mac, Lifetime_CO2e_t=lifetime_t,
-                         Life_years=life, Finance_hint=m.Finance_hint))
+                         Life_years=life, Finance_hint=m.Finance_hint, Kind=m.Kind, OandM_INR=float(m.OandM_INR),
+                         Annuity=annuity, Reduced_qty=reduced, Unit_prices=unit_prices))
     df = pd.DataFrame(rows)
     if df.empty:
         return df
@@ -361,8 +410,9 @@ def optimise_portfolio(evaluated: pd.DataFrame, annual_qty: dict, budget_inr: fl
                        objective: str = "co2", max_payback: float | None = None) -> dict:
     """Exhaustive search for the best set of measures within a capex budget.
 
-    Overlapping measures on the same source are combined multiplicatively
-    (two 10% cuts on electricity = 19%, not 20%), so savings are never double-counted.
+    Overlapping percentage measures on the same source are combined multiplicatively (two 10% cuts
+    on electricity = 19%, not 20%). Fixed-quantity measures (e.g. solar kWh) are then taken off what
+    is left. Savings come from the combined quantities and prices; O&M is charged in full.
     """
     cand = evaluated[evaluated.Applicable & (evaluated.Annual_CO2e_t > 0)].copy()
     if max_payback is not None:
@@ -373,26 +423,48 @@ def optimise_portfolio(evaluated: pd.DataFrame, annual_qty: dict, budget_inr: fl
     best = dict(selected=[], co2_t=0.0, capex=0.0, savings=0.0, npv=0.0)
     if cand.empty:
         return best
-    targets = [[t.strip() for t in str(x).split(",")] for x in cand.Targets]
-    for r in range(1, len(cand) + 1):
-        for combo in itertools.combinations(range(len(cand)), r):
-            capex = float(cand.Capex_INR.iloc[list(combo)].sum())
+    items = cand.to_dict("records")
+    for r in range(1, len(items) + 1):
+        for combo in itertools.combinations(items, r):
+            capex = float(sum(m["Capex_INR"] for m in combo))
             if capex > budget_inr:
                 continue
-            remaining: dict[str, float] = {}
-            for i in combo:
-                for t in targets[i]:
-                    remaining[t] = remaining.get(t, 1.0) * (1 - cand.Reduction_frac.iloc[i])
-            co2 = sum((1 - rem) * annual_qty.get(t, 0) * FACTORS[t].kg_co2e_per_unit for t, rem in remaining.items() if t in FACTORS) / 1000
-            standalone_co2 = float(cand.Annual_CO2e_t.iloc[list(combo)].sum())
-            overlap = co2 / standalone_co2 if standalone_co2 else 1.0
-            savings = float(cand.Annual_savings_INR.iloc[list(combo)].sum()) * overlap
-            npv = float(cand.NPV_INR.iloc[list(combo)].sum() + cand.Capex_INR.iloc[list(combo)].sum()) * overlap - capex
+            cut, co2, savings, npv = _combine(combo, annual_qty)
+            npv -= capex
+            if objective != "co2" and npv <= 0:
+                continue   # doing nothing is better than losing money
             value = co2 if objective == "co2" else npv
             best_value = best["co2_t"] if objective == "co2" else best["npv"]
             if not best["selected"] or value > best_value + 1e-9 or (abs(value - best_value) <= 1e-9 and capex < best["capex"]):
-                best = dict(selected=[cand.Measure.iloc[i] for i in combo], co2_t=co2, capex=capex, savings=savings, npv=npv)
+                best = dict(selected=[m["Measure"] for m in combo], co2_t=co2, capex=capex, savings=savings, npv=npv)
     return best
+
+
+def _combine(combo, annual_qty: dict) -> tuple[dict, float, float, float]:
+    """Joint effect of several measures: (quantity cut, tCO2e, net ₹/yr, present value of net savings)."""
+    targets = {t for m in combo for t in m["Reduced_qty"]}
+    left = {t: float(annual_qty.get(t, 0.0)) for t in targets}
+    for m in combo:
+        if m["Kind"] != "abs":
+            for t in m["Reduced_qty"]:
+                left[t] *= 1 - m["Reduction_frac"]
+    for m in combo:
+        if m["Kind"] == "abs":
+            available = sum(left[t] for t in m["Reduced_qty"])
+            if available > 0:
+                share = min(sum(m["Reduced_qty"].values()), available) / available
+                for t in m["Reduced_qty"]:
+                    left[t] *= 1 - share
+    cut = {t: float(annual_qty.get(t, 0.0)) - left[t] for t in targets}
+    co2 = sum(q * FACTORS[t].kg_co2e_per_unit for t, q in cut.items() if t in FACTORS) / 1000
+    standalone = {t: sum(m["Reduced_qty"].get(t, 0.0) for m in combo) for t in targets}
+    savings = present_value = 0.0
+    for m in combo:
+        gross = sum(q * m["Unit_prices"][t] * (cut[t] / standalone[t]) for t, q in m["Reduced_qty"].items() if standalone[t])
+        net = gross - m["OandM_INR"]
+        savings += net
+        present_value += net * m["Annuity"]
+    return cut, float(co2), float(savings), float(present_value)
 
 
 QUICK_WIN_BUDGET_INR = 100_000.0

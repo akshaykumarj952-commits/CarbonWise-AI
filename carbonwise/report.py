@@ -56,10 +56,10 @@ def build_pdf(s: Summary, calc: pd.DataFrame, business: str, industry: str, narr
                     [44 * mm] * 4),
              Spacer(1, 3 * mm), Paragraph(md, st["BodyText"]),
              Paragraph("Emissions by scope", st["H"]),
-             _table([["Scope", "tCO2e", "Share"]] + [[r.scope, f"{r.emissions_kg / 1000:,.2f}", f"{(r.emissions_kg / s.total_kg * 100) if s.total_kg else 0:.1f}%"]
+             _table([["Scope", "tCO2e", "Share"]] + [[r.scope, f"{r.emissions_kg / 1000:,.2f}", f"{r.emissions_kg / (s.total_kg or 1) * 100:.1f}%"]
                                                      for r in s.by_scope.itertuples()], [70 * mm, 45 * mm, 45 * mm]),
              Paragraph("Top emission sources", st["H"]),
-             _table([["Source", "tCO2e", "Share"]] + [[escape(str(r.activity)).replace("–", "-"), f"{r.emissions_kg / 1000:,.2f}", f"{r.emissions_kg / s.total_kg * 100:.1f}%"]
+             _table([["Source", "tCO2e", "Share"]] + [[escape(str(r.activity)).replace("–", "-"), f"{r.emissions_kg / 1000:,.2f}", f"{r.emissions_kg / (s.total_kg or 1) * 100:.1f}%"]
                                                       for r in s.by_activity.head(8).itertuples()], [90 * mm, 35 * mm, 35 * mm])]
     if insights:
         story.append(Paragraph("Key findings", st["H"]))
@@ -79,7 +79,7 @@ def build_pdf(s: Summary, calc: pd.DataFrame, business: str, industry: str, narr
                                    f"Combined cut ≈ {portfolio['co2_t']:,.1f} tCO2e/yr, saving ≈ {_rupee(portfolio['savings'])}/yr.", st["Small"]))
     story += [Paragraph("Method, factors &amp; limitations", st["H"]),
               Paragraph("Emissions = activity quantity × emission factor (GHG Protocol, location-based Scope 2). Ranges combine factor "
-                        "uncertainty and activity-data quality in quadrature, assuming independent errors. Factors used:", st["Small"])]
+                        "uncertainty and activity-data quality in quadrature; factor error is treated as shared within a source. Factors used:", st["Small"])]
     used = calc.drop_duplicates("activity")[["activity", "unit", "factor", "factor_source"]]
     story.append(_table([["Activity", "kg CO2e / unit", "Source"]] +
                         [[Paragraph(escape(str(r.activity)).replace("–", "-"), st["Small"]), f"{r.factor:g} / {escape(str(r.unit))}",

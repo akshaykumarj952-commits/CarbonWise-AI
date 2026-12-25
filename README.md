@@ -29,10 +29,10 @@ CarbonWise AI is a single-user, decision-grade carbon accounting and capital-all
 ## Hackathon Pitch & 2-Minute Demo Script
 
 - **The Problem:** Over 63 million Indian MSMEs face growing Scope 3 supplier questionnaires from OEMs/exporters and volatile diesel/power costs, yet existing carbon tools are either static spreadsheets or expensive enterprise platforms that stop at "here is your tonnage" without answering *"what should I fix first to save money?"*
-- **The Solution:** CarbonWise AI pairs **India-calibrated emission factors (CEA v20, IPCC, DEFRA)** with **rupee-denominated ROI, payback, and MACC optimisation**—designed to work on real shop-floor bills, even when half the data is estimated.
+- **The Solution:** CarbonWise AI pairs **India-calibrated emission factors (CEA v22, IPCC, DEFRA)** with **rupee-denominated ROI, payback, and MACC optimisation**—designed to work on real shop-floor bills, even when half the data is estimated.
 
 ### 2-Minute Live Demo Walkthrough
-1. **Launch & Load Demo (`🏠 Overview`):** Click **Load demo** in the sidebar to load 6 months of data for *Shree Ganesh Auto Components* (Pune). Highlight the **Quick Win** cards (`₹1.72 L/yr` & `₹1.37 L/yr`), the **199.4 tCO₂e** footprint with its **uncertainty range** (`190.1–208.7 t`), and the 1-click **📲 Share Summary** for WhatsApp. Point out that savings are labelled as estimates and very fast paybacks are flagged to check with a vendor quote.
+1. **Launch & Load Demo (`🏠 Overview`):** Click **Load demo** in the sidebar to load 6 months of data for *Shree Ganesh Auto Components* (Pune). Highlight the **Quick Win** cards (`₹1.72 L/yr` & `₹1.37 L/yr`), the **195.7 tCO₂e** footprint with its **uncertainty range** (`174.1–217.2 t`), and the 1-click **📲 Share Summary** for WhatsApp. Point out that savings are labelled as estimates and very fast paybacks are flagged to check with a vendor quote.
 2. **Catch Real Operational Spikes (`💡 Insights`):** Show the transparent rule-based findings (each displays the exact rule that fired) and the **Median/MAD robust z-score** automatically catching the October diesel-generator outage spike.
 3. **Capital Allocation Without Double Counting (`💰 Investment optimizer`):** Adjust the capex budget and show how the **MACC chart** and **combinatorial portfolio optimiser** combine overlapping electricity measures multiplicatively (`1 - (1 - r1)(1 - r2)`).
 4. **Export & Governance (`✅ Data quality` & `📄 Reports`):** Show the `94/100` emissions-weighted Data Quality Index and download the **A4 PDF management report** with full factor citations.
@@ -75,7 +75,7 @@ flowchart LR
     end
 
     subgraph Lib["Immutable Factor Registry (carbonwise/factors.py)"]
-        EF["FACTORS (CEA v20, IPCC 2006/AR5, DEFRA 2024)"]
+        EF["FACTORS (CEA v22, IPCC 2006/AR5, DEFRA 2024)"]
         DQ["DATA_QUALITY (4 Tiers: +/-5% to +/-50%)"]
     end
 
@@ -122,9 +122,11 @@ Each ledger row $i$ combines its emission-factor uncertainty $u_{\text{factor}, 
 
 $$\text{uncertainty}_{\text{pct}, i} = \sqrt{u_{\text{factor}, i}^2 + u_{\text{data}, i}^2}$$
 
-Assuming independent errors across rows, total portfolio uncertainty in $\text{kg CO}_2\text{e}$ is aggregated in quadrature:
+In totals, activity-data errors are independent between rows, but an emission-factor error is shared by every row that uses the same factor. So for each source $s$ the factor error applies to its summed emissions, and sources are then combined in quadrature:
 
-$$U_{\text{total}} = \sqrt{\sum_i \left(E_i \cdot \frac{\text{uncertainty}_{\text{pct}, i}}{100}\right)^2}$$
+$$U_{\text{total}} = \sqrt{\sum_s \left[\left(u_{\text{factor}, s} \sum_{i \in s} E_i\right)^2 + \sum_{i \in s} \left(E_i \cdot u_{\text{data}, i}\right)^2\right]}$$
+
+with $u$ written as a fraction.
 
 The **Data Quality Index** (`0–100`) is the emissions-weighted mean of row quality scores (`0.20` to `1.00`), ensuring high-emitting sources dominate data-improvement priorities.
 
@@ -133,13 +135,13 @@ Monthly activity series with $\ge 4$ periods are evaluated per `(activity, unit)
 
 $$z_t = \frac{0.6745 \cdot (q_t - \text{median}(q))}{\text{MAD}(q)}$$
 
-An anomaly is flagged only when $|z_t| \ge 3.0$ **and** $|\Delta \%| \ge 20\%$, filtering out statistically noisy but operationally trivial fluctuations.
+An anomaly is flagged only when $|z_t| \ge 3.0$ **and** $|\Delta \%| \ge 20\%$, filtering out statistically noisy but operationally trivial fluctuations. When MAD is 0 (most months identical), $z_t = (q_t - \text{median}) / (1.2533 \cdot \text{MeanAD})$ is used instead.
 
 ### 3. Financial Evaluation & Non-Double-Counting Portfolio Optimiser
 Every abatement measure is sized against the business's **own annualised consumption** (`annual_qty`) and local tariffs:
 - **NPV & Payback:** Uses standard annuity discounting $\text{NPV} = -\text{Capex} + (\text{Gross Saving} - \text{O\&M}) \cdot \frac{1 - (1 + r)^{-n}}{r}$.
-- **Marginal Abatement Cost (MAC):** $\text{MAC} = -\text{NPV} / \text{Lifetime CO}_2\text{e}$ (negative values indicate net-profitable abatement).
-- **Combinatorial Portfolio Search:** `optimise_portfolio` evaluates valid subsets within the capex budget (capped at top 16 scored candidates to bound $2^{16}$ search). Overlapping measures targeting the same emission source combine **multiplicatively**—e.g. two 10% electricity cuts yield $1 - (0.9 \times 0.9) = 19\%$ reduction rather than $20\%$—preventing inflated savings claims.
+- **Marginal Abatement Cost (MAC):** $\text{MAC} = -\text{NPV} / (\text{Annual CO}_2\text{e} \cdot \text{annuity factor})$ (negative values indicate net-profitable abatement).
+- **Combinatorial Portfolio Search:** `optimise_portfolio` evaluates valid subsets within the capex budget (capped at top 16 scored candidates to bound $2^{16}$ search). Overlapping measures targeting the same emission source combine **multiplicatively**—e.g. two 10% electricity cuts yield $1 - (0.9 \times 0.9) = 19\%$ reduction rather than $20\%$—preventing inflated savings claims. Fixed-output measures (rooftop solar) are then subtracted from what is left, and O&M is charged in full.
 
 ---
 
@@ -229,7 +231,7 @@ When opened on `localhost`, your entries are saved to `data/ledger.csv` and `dat
 | **Estimated** | ±30% | 0.45 | Staff estimate without supporting document |
 | **Proxy / spend-based** | ±50% | 0.20 | Back-calculated from spend or industry average |
 
-Factor sources in `carbonwise/factors.py` include **CEA CO₂ Baseline Database v20 (FY2023-24)**, **IPCC 2006 Guidelines**, **IPCC AR5 (100-yr GWP)**, and **UK DESNZ/DEFRA 2024**. Custom factors can also be entered with a default ±40% factor uncertainty.
+Factor sources in `carbonwise/factors.py` include **CEA CO₂ Baseline Database v22.0 (FY2025-26)**, **IPCC 2006 Guidelines**, **IPCC AR5 (100-yr GWP)**, and **UK DESNZ/DEFRA 2024**. Custom factors can also be entered with a default ±40% factor uncertainty.
 
 ---
 
@@ -273,7 +275,7 @@ python -m pytest -v --cov=carbonwise --cov-report=term-missing
 GitHub Actions (`.github/workflows/ci.yml`) runs automatically on pushes to `main` and on all pull requests:
 
 1. **Lint & syntax check** – `python -m compileall` and `ruff` critical checks (`E9,F63,F7,F82`) across `app.py`, `carbonwise/`, and `tests/`.
-2. **Test matrix & coverage** – `pytest` across Python `3.11`, `3.12`, and `3.13` (`37` tests, `97%` coverage on `carbonwise`) with `coverage.xml` artifact upload.
+2. **Test matrix & coverage** – `pytest` across Python `3.11`, `3.12`, and `3.13` (`49` tests, `97%` coverage on `carbonwise`) with `coverage.xml` artifact upload.
 3. **End-to-end PDF & app smoke check** – Verifies ReportLab PDF synthesis on `demo_ledger()`.
 4. **Docker build, in-container tests & healthcheck** – Builds `Dockerfile`, runs `pytest` inside the container, and verifies `GET /_stcore/health` returns `200 OK`.
 
